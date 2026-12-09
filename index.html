@@ -406,7 +406,7 @@ function updObj(o){
   if((o.x-o.end)*o.dir>0)o.dead=true;return}
  if(o.phys){const[rad,b,f]=BODY[o.type];
   if(o.rest){if(!hitCircle(o.x,o.y+1.5,rad))o.rest=false}
-  if(!o.rest){o.vy+=G;if(o.type==='crate'&&o.chute){o.vy=Math.min(o.vy,2);o.vx=wind*.8}
+  if(!o.rest){o.vy+=G;if(o.type==='crate'&&o.chute){o.vy=Math.min(o.vy,3.2);o.vx=wind*.8}
    const h=moveBody(o,rad,b,f);if(o.vx)o.spin=(o.spin||0)+o.vx*.15;
    if(h){if(o.chute){o.chute=false}if(o.impact>1.3&&(o.type==='grenade'||o.type==='cluster'))sfx.bounce();
     if(o.ny<-.5&&Math.hypot(o.vx,o.vy)<.6){o.rest=true;o.vx=o.vy=0}}
@@ -420,7 +420,7 @@ function updObj(o){
   else if(o.type==='barrel'||o.type==='crate'){if(o.fuse&&--o.fuse<=0){o.dead=true;o.type==='barrel'?explode(o.x,o.y,58,40):explode(o.x,o.y,42,30);
    if(o.type==='barrel')for(let i=0;i<14;i++)P({k:'fire',x:o.x+rr(-15,15),y:o.y,vx:rr(-1,1),vy:rr(-3,-1),life:rr(30,60),s:rr(4,9)})}}}
 }
-function objActive(o){if(o.dead)return false;if(o.type==='grave')return!o.rest;if(o.phys)return!o.rest||!!o.trig||!!o.fuse&&o.type!=='mine'||o.type==='grenade'||o.type==='cluster'||o.type==='dynamite';return true}
+function objActive(o){if(o.dead||o.type==='crate')return false;if(o.type==='grave')return!o.rest;if(o.phys)return!o.rest||!!o.trig||!!o.fuse&&o.type!=='mine'||o.type==='grenade'||o.type==='cluster'||o.type==='dynamite';return true}
 
 /* ---------- units ---------- */
 function walk(u,dir){
@@ -449,7 +449,7 @@ function collect(u,o){sfx.pick();const tm=teams[u.team];
 /* ---------- turn flow ---------- */
 const humanTurn=()=>cur&&teams[cur.team].type==='human'&&!paused;
 function endControl(){if(phase==='play'||phase==='retreat'){phase='settle';settleT=0;calmT=0;charging=false;burst=0;closeWeapons()}}
-function afterFire(){fired=true;locked=true;phase='retreat';retreatT=3;closeWeapons()}
+function afterFire(){fired=true;locked=true;phase='retreat';retreatT=3;calmT=0;closeWeapons()}
 function startGame(){
  audio();saveOpt();
  genTerrain(seed,themeKey);document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
@@ -483,21 +483,21 @@ function calm(){if(burst>0)return false;for(const u of units)if(u.alive&&!u.grou
 function teamsAlive(){return teams.filter(t=>units.some(u=>u.alive&&u.team===t.idx&&u.hp>0))}
 function flowUpdate(){
  if(phase==='settle'){settleT++;calmT=calm()?calmT+1:0;
-  if(calmT>30||settleT>60*20){if(settleT>60*20){for(const u of units)if(u.alive){u.ground=true;u.vx=u.vy=0}for(const o of objs)if(o.phys&&o.type!=='mine'){o.rest=true}}phase='resolve';deathT=0;dying=null}}
+  if(calmT>12||settleT>60*12){if(settleT>60*12){for(const u of units)if(u.alive){u.ground=true;u.vx=u.vy=0}for(const o of objs)if(o.phys&&o.type!=='mine'){o.rest=true}}phase='resolve';deathT=0;dying=null}}
  else if(phase==='resolve'){
-  let ticking=false;for(const u of units){const tg=Math.max(0,u.hp);if(u.shown>tg){u.shown=Math.max(tg,u.shown-1);ticking=true}else if(u.shown<tg){u.shown=Math.min(tg,u.shown+1);ticking=true}}
+  let ticking=false;for(const u of units){const tg=Math.max(0,u.hp);if(u.shown>tg){u.shown=Math.max(tg,u.shown-2);ticking=true}else if(u.shown<tg){u.shown=Math.min(tg,u.shown+2);ticking=true}}
   if(ticking)return;
   if(!dying)dying=units.find(u=>u.alive&&u.hp<=0)||null;
   if(dying){if(++deathT===1)floatText(dying.x,dying.y-34,'Adieu…','#fff');
-   if(deathT>55){const d=dying;d.alive=false;spawn({type:'grave',phys:1,x:d.x,y:d.y,vx:0,vy:-2,team:d.team});explode(d.x,d.y,28,15);dying=null;deathT=0;phase='settle';settleT=0;calmT=0}return}
+   if(deathT>40){const d=dying;d.alive=false;spawn({type:'grave',phys:1,x:d.x,y:d.y,vx:0,vy:-2,team:d.team});explode(d.x,d.y,28,15);dying=null;deathT=0;phase='settle';settleT=0;calmT=0}return}
   const ta=teamsAlive();
   if(ta.length<=1){gameOver(ta[0]);return}
   if(!sdOn&&opt.sd&&turnNo>=teams.length*10){sdOn=true;banner('La mer monte !','#3d9fd6')}
   if(sdOn&&!risen){risen=true;phase='rise';water0=waterY-30;return}
   if(opt.crates&&!crated){crated=true;if(rnd()<.45&&objs.filter(o=>o.type==='crate').length<4){const x=rr(200,W-200),kind=rnd()<.35?'health':'weapon';
-   spawn({type:'crate',phys:1,kind,loot:CRATE_LOOT[rnd()*CRATE_LOOT.length|0],x,y:-30,vx:0,vy:0,chute:true,fuse:0});phase='settle';settleT=0;calmT=0;return}}
+   spawn({type:'crate',phys:1,kind,loot:CRATE_LOOT[rnd()*CRATE_LOOT.length|0],x,y:-30,vx:0,vy:0,chute:true,fuse:0})}}
   nextTurn()}
- else if(phase==='rise'){waterY=Math.max(water0,waterY-.5);if(waterY<=water0){phase='settle';settleT=0;calmT=0}}
+ else if(phase==='rise'){waterY=Math.max(water0,waterY-1);if(waterY<=water0){phase='settle';settleT=0;calmT=0}}
 }
 function gameOver(t){phase='over';sfx.win();$('#hud').hidden=true;$('#touch').classList.remove('show');closeWeapons();
  $('#otitle').textContent=t?`${t.name} gagne\u00a0!`:'Match nul';$('#otitle').style.color=t?t.color:'';
@@ -612,7 +612,7 @@ function update(){
  if(cur&&cur.alive&&(phase==='play'||phase==='retreat')){
   if(teams[cur.team].type==='human')humanControl();else aiUpdate();
   if(burst>0){burst--;if(burst%4===0){const[dx,dy]=aimDir(cur),a=Math.atan2(dy,dx)+rr(-.07,.07);sfx.pop();hitscan(cur,Math.cos(a),Math.sin(a),5,1.2,700,6)}if(burst===0&&phase==='play')afterFire()}
-  if(phase==='play'){turnT-=1/60;if(turnT<=0){turnT=0;endControl()}}else if(phase==='retreat'){retreatT-=1/60;if(retreatT<=0)endControl()}}
+  if(phase==='play'){turnT-=1/60;if(turnT<=0){turnT=0;endControl()}}else if(phase==='retreat'){retreatT-=1/60;calmT=calm()&&!cur.walking?calmT+1:0;if(retreatT<=0||calmT>12)endControl()}}
  for(const u of units)updUnit(u);
  for(let i=0;i<objs.length;i++)updObj(objs[i]);objs=objs.filter(o=>!o.dead);
  for(const p of parts){p.life--;p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;if(p.k==='smoke'){p.vx+=wind*.008;p.vx*=.98;p.vy*=.98}if(p.k==='fire'){p.vx*=.9;p.vy=p.vy*.9-.05}}
@@ -903,7 +903,7 @@ function frame(now){acc+=Math.min(100,now-last);last=now;let n=0;
  while(acc>=1000/60&&n<5){if(phase!=='menu'&&!paused&&phase!=='over')update();else{time++;for(const p of parts)p.life--;parts=parts.filter(p=>p.life>0)}acc-=1000/60;n++}
  render();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__blobs={proj:()=>objs.filter(o=>FOLLOW.has(o.type)).map(o=>[o.type,o.x|0,o.y|0]),cam:()=>({x:cam.x,y:cam.y,z:cam.z}),units:()=>units.map(u=>[u.name,u.team,Math.round(u.x),Math.round(u.y),u.hp,u.alive]),get s(){return{phase,turnNo,teams:teams.map(t=>t.name),alive:units.filter(u=>u.alive).length,cur:cur&&cur.name,weapon,objs:objs.length}},
+window.__blobs={busy:()=>[...units.filter(u=>u.alive&&!u.ground).map(u=>'unit'),...objs.filter(objActive).map(o=>o.type)],proj:()=>objs.filter(o=>FOLLOW.has(o.type)).map(o=>[o.type,o.x|0,o.y|0]),cam:()=>({x:cam.x,y:cam.y,z:cam.z}),units:()=>units.map(u=>[u.name,u.team,Math.round(u.x),Math.round(u.y),u.hp,u.alive]),get s(){return{phase,turnNo,teams:teams.map(t=>t.name),alive:units.filter(u=>u.alive).length,cur:cur&&cur.name,weapon,objs:objs.length}},
  setAll:type=>{opt.teams.forEach((t,i)=>t.type=i<2?type:'off')},start:startGame,step:n=>{for(let i=0;i<n;i++)if(phase!=='menu'&&phase!=='over')update()}};
 }
 </script>
