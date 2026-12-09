@@ -12,7 +12,7 @@ Ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu tien
 - Quatre paysages tirés au hasard : Prairie, Désert, Banquise, Volcan (de la lave à la place de la mer).
 - Le terrain change à chaque partie : collines, grottes, îles flottantes, arbres. Chaque explosion le creuse.
 - Un tour dure 30 à 90 s ; après un tir, quelques secondes pour se mettre à l'abri. Le vent change à chaque tour.
-- Un blob blessé pendant son tour le termine. Une chute trop haute blesse, un blob qui tombe à l'eau est perdue.
+- Un blob blessé pendant son tour le termine. Une chute trop haute blesse, un blob qui tombe à l'eau est perdu.
 - Mines et barils explosifs dès le départ, caisses parachutées (soin ou arme) entre les tours, et en option la mer qui monte après 10 tours.
 
 ## Armes
