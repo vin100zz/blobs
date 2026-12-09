@@ -519,13 +519,15 @@ function pressFire(){
  if(w.instant){hint('Clique sur la carte pour viser');return}
  if(w.id==='homing'&&!target){hint('Clique d’abord sur la cible');return}
  if(w.charge){charging=true;power=0;return}fire()}
+/* Launch speeds at full power: enough to cross the whole map (range ≈ v²/G). */
+const VROCKET=25,VNADE=24;
 function fire(){
  charging=false;const u=cur,id=weapon,[dx,dy]=aimDir(u),sx=u.x+dx*12,sy=u.y-2+dy*12;
  if(id!=='shotgun'||shots===2)useAmmo(id);
  switch(id){
-  case'bazooka':spawn({type:'rocket',x:sx,y:sy,vx:dx*power*16,vy:dy*power*16,owner:u});sfx.launch();break;
-  case'homing':spawn({type:'homing',x:sx,y:sy,vx:dx*power*16,vy:dy*power*16,owner:u,tx:target.x,ty:target.y});sfx.launch();break;
-  case'grenade':case'cluster':spawn({type:id,phys:1,x:sx,y:sy,vx:dx*power*13,vy:dy*power*13,fuse:fuse*60});sfx.throw();break;
+  case'bazooka':spawn({type:'rocket',x:sx,y:sy,vx:dx*power*VROCKET,vy:dy*power*VROCKET,owner:u});sfx.launch();break;
+  case'homing':spawn({type:'homing',x:sx,y:sy,vx:dx*power*VROCKET,vy:dy*power*VROCKET,owner:u,tx:target.x,ty:target.y});sfx.launch();break;
+  case'grenade':case'cluster':spawn({type:id,phys:1,x:sx,y:sy,vx:dx*power*VNADE,vy:dy*power*VNADE,fuse:fuse*60});sfx.throw();break;
   case'shotgun':sfx.shot();hitscan(u,dx,dy,25,4.5,800,13);shots--;locked=true;if(shots>0){power=0;return}break;
   case'uzi':burst=40;locked=true;fired=true;return;
   case'bat':{sfx.whack();let hit=false;for(const e of units)if(e.alive&&e!==u&&Math.hypot(e.x-u.x,e.y-u.y)<26&&(e.x-u.x)*u.face>-6){e.vx=dx*9;e.vy=Math.min(dy*9,-3);e.ground=false;e.air=0;damage(e,30);hit=true}
@@ -555,7 +557,7 @@ function aiScore(x,y,r,dmg,me){let s=0,near=1e9;
    if(e.team===me.team)s-=dm*(e===me?2.4:1.6)+(kill?45:0);else s+=Math.min(dm,e.hp)+(kill?35:0)+(e.y>waterY-90?8:0)}}
  return s-Math.min(near,600)*.012}
 function aiSim(id,u,face,ang,pow){
- const dx=Math.cos(ang)*face,dy=-Math.sin(ang),S=id==='bazooka'?16:13,o={x:u.x+dx*12,y:u.y-2+dy*12,vx:dx*pow*S,vy:dy*pow*S};
+ const dx=Math.cos(ang)*face,dy=-Math.sin(ang),S=id==='bazooka'?VROCKET:VNADE,o={x:u.x+dx*12,y:u.y-2+dy*12,vx:dx*pow*S,vy:dy*pow*S};
  if(id==='bazooka'){for(let t=1;t<420;t++){o.vy+=G;o.vx+=wind*WK;const h=rayStep(o,3,u,t);if(h==='water')return null;if(h)return o;if(o.x<-300||o.x>W+300)return null}return null}
  for(let t=1;t<=180;t++){o.vy+=G;moveBody(o,4,.5,.88);if(o.y>waterY)return null}return o}
 function aiPrep(){
@@ -570,19 +572,19 @@ function aiPrep(){
   if(tm.ammo.air>0&&exposed(e.x,e.y)&&d>120){let s=0;for(let i=0;i<5;i++){const bx=e.x+(i-2)*26;let by=e.y;for(let yy=0;yy<waterY;yy+=4)if(solid(bx,yy)){by=yy;break}s+=aiScore(bx,by,36,30,u)*.8}
    offer({score:s,id:'air',tx:e.x,ty:e.y})}
   if(tm.ammo.homing>0&&exposed(e.x,e.y)&&d>160){const face=Math.sign(dx)||1;let ok=true;for(let s=12;s<140;s+=4)if(solid(u.x+Math.cos(1.1)*face*s,u.y-Math.sin(1.1)*s)){ok=false;break}
-   if(ok)offer({score:aiScore(e.x,e.y,50,50,u)*.85,id:'homing',face,ang:1.1,pow:.55,tx:e.x,ty:e.y})}}
+   if(ok)offer({score:aiScore(e.x,e.y,50,50,u)*.85,id:'homing',face,ang:1.1,pow:.36,tx:e.x,ty:e.y})}}
 }
 function aiThink(){
  const u=cur;
  for(let n=0;n<8&&ai.jobs.length;n++){const[id,face,a]=ai.jobs.pop();
-  for(let p=.3;p<=1.001;p+=.06){const r=aiSim(id,u,face,a,p);if(!r)continue;const s=aiScore(r.x,r.y,50,50,u);if(s>ai.best.score)ai.best={score:s,id,face,ang:a,pow:p}}}
+  for(let p=.2;p<=1.001;p+=.04){const r=aiSim(id,u,face,a,p);if(!r)continue;const s=aiScore(r.x,r.y,50,50,u);if(s>ai.best.score)ai.best={score:s,id,face,ang:a,pow:p}}}
  if(ai.jobs.length)return;
  const b=ai.best;
  if(b.score<6&&ai.walked<1&&turnT>14){const en=units.filter(e=>e.alive&&e.team!==u.team).sort((p,q)=>Math.abs(p.x-u.x)-Math.abs(q.x-u.x))[0];
   if(en){ai.st='walk';ai.t=0;ai.walked++;ai.dir=Math.sign(en.x-u.x)||1;return}}
  if(b.score<=-12||!b.id){ai.plan={id:'skip'};ai.st='act';ai.t=0;return}
  const err=teams[u.team].type==='easy'?.09:.018,g=()=>(rnd()+rnd()+rnd()-1.5)*err;
- ai.plan={...b};if(b.pow)ai.plan.pow=clamp(b.pow+g(),.15,1);if(b.ang!==undefined&&b.id!=='shotgun'&&b.id!=='bat')ai.plan.ang=b.ang+g();
+ ai.plan={...b};if(b.pow)ai.plan.pow=clamp(b.pow+g()*.64,.12,1);if(b.ang!==undefined&&b.id!=='shotgun'&&b.id!=='bat')ai.plan.ang=b.ang+g();
  ai.st='act';ai.t=0}
 function aiUpdate(){
  const u=cur;ai.t++;if(phase!=='play')return;
@@ -601,13 +603,13 @@ function aiUpdate(){
   if(u.face!==p.face){u.face=p.face;return}
   if(WBY[p.id].fuse)fuse=3;
   const da=p.ang-u.aim;if(Math.abs(da)>.025){u.aim+=Math.sign(da)*.025;return}u.aim=p.ang;
-  if(WBY[p.id].charge){if(!charging){charging=true;power=0}power+=1/70;if(power>=p.pow){power=p.pow;fire()}}
+  if(WBY[p.id].charge){if(!charging){charging=true;power=0}power+=1/85;if(power>=p.pow){power=p.pow;fire()}}
   else{fire();ai.cool=35}}}
 
 /* ---------- update ---------- */
 function humanControl(){
  const u=cur;if(!u.ground&&!charging)return;
- if(charging){power+=1/70;if(power>=1){power=1;fire()}return}
+ if(charging){power+=1/85;if(power>=1){power=1;fire()}return}
  if(burst>0)return;
  let m=false;if(keys.ArrowLeft&&!keys.ArrowRight)m=walk(u,-1);else if(keys.ArrowRight&&!keys.ArrowLeft)m=walk(u,1);
  u.walking=m;if(m)moved=true;
