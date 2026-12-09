@@ -319,7 +319,7 @@ function placeGirder(x,y,a,test){
 /* ---------- state ---------- */
 let teams=[],units=[],objs=[],parts=[],phase='menu',paused=false,time=0;
 let cur=null,teamIdx=-1,turnNo=0,turnT=45,retreatT=0,weapon='bazooka',fuse=3,power=0,charging=false,fired=false,locked=false,shots=0,burst=0,target=null,girderA=0;
-let wind=0,shake=0,settleT=0,calmT=0,deathT=0,dying=null,risen=false,crated=false,sdOn=false,moved=false,water0=H-70;
+let endT=0,wind=0,shake=0,settleT=0,calmT=0,deathT=0,dying=null,risen=false,crated=false,sdOn=false,moved=false,water0=H-70;
 const cam={x:W/2,y:H/2,z:1,goal:null};
 const keys={};let mouse={x:0,y:0,wx:W/2,wy:H/2};
 
@@ -465,10 +465,10 @@ function startGame(){
  turnNo=0;teamIdx=-1;sdOn=false;water0=waterY;paused=false;
  $('#menu').hidden=true;$('#over').hidden=true;$('#hud').hidden=false;$('#touch').classList.add('show');
  buildTeamBars();
- cam.z=defZoom();phase='settle';settleT=0;calmT=0;risen=true;crated=true;
+ cam.z=defZoom();phase='settle';settleT=0;calmT=0;endT=0;risen=true;crated=true;
 }
 function nextTurn(){
- turnNo++;
+ turnNo++;endT=0;
  const alive=t=>units.some(u=>u.alive&&u.team===t.idx);
  for(let k=1;k<=teams.length;k++){const t=teams[(teamIdx+k)%teams.length];if(alive(t)){teamIdx=t.idx;break}}
  const tm=teams[teamIdx],mine=units.filter(u=>u.team===teamIdx);
@@ -496,6 +496,8 @@ function flowUpdate(){
   if(sdOn&&!risen){risen=true;phase='rise';water0=waterY-30;return}
   if(opt.crates&&!crated){crated=true;if(rnd()<.45&&objs.filter(o=>o.type==='crate').length<4){const x=rr(200,W-200),kind=rnd()<.35?'health':'weapon';
    spawn({type:'crate',phys:1,kind,loot:CRATE_LOOT[rnd()*CRATE_LOOT.length|0],x,y:-30,vx:0,vy:0,chute:true,fuse:0})}}
+  // a short pause to see the result of the shot before the next player
+  if(++endT<90)return;
   nextTurn()}
  else if(phase==='rise'){waterY=Math.max(water0,waterY-1);if(waterY<=water0){phase='settle';settleT=0;calmT=0}}
 }
@@ -629,6 +631,7 @@ function camUpdate(){
  if(phase==='menu'){cam.x=W/2+Math.sin(time*.0022)*W*.3;cam.y=H*.52}
  else{const proj=objs.filter(o=>FOLLOW.has(o.type)&&!o.dead&&!o.noFollow);
   if(proj.length){const f=proj[proj.length-1];cam.goal=null;cam.x+=(f.x-cam.x)*.1;cam.y+=(f.y-cam.y)*.1}
+  else if(cur&&cur.alive&&(phase==='play'||phase==='retreat')&&(cur.walking||!cur.ground)){cam.goal=null;cam.x+=(cur.x-cam.x)*.12;cam.y+=(cur.y-40-cam.y)*.12}
   else if(cam.goal){const g=cam.goal;cam.x+=(g.x-cam.x)*.08;cam.y+=(g.y-cam.y)*.08;if(Math.hypot(g.x-cam.x,g.y-cam.y)*cam.z<2)cam.goal=null}}
  const vw=SW/cam.z,vh=SH/cam.z;
  const lo=vw/2-150,hi=W-vw/2+150;cam.x=lo<hi?clamp(cam.x,lo,hi):W/2;
