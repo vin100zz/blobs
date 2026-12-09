@@ -438,7 +438,8 @@ function updUnit(u){
    if(u.ny<-.3&&Math.hypot(u.vx,u.vy)<1.8){u.ground=true;u.vx=u.vy=0}
    else if(u.air>240&&Math.hypot(u.vx,u.vy)<1){u.ground=true;u.vx=u.vy=0}}
   if(u.x<-60||u.x>W+60)u.vx*=.99}
- if(u.y>waterY+4){u.alive=false;u.hp=0;splashAt(u.x,22);floatText(u.x,waterY-30,'Glouglou !','#fff');for(let i=0;i<10;i++)P({k:'bubble',x:u.x+rr(-6,6),y:waterY+rr(0,20),vy:-rr(.3,.8),life:rr(30,70),s:rr(1.5,3.5)});
+ if(u.y>waterY+4){u.alive=false;u.hp=0;splashAt(u.x,22);floatText(u.x,waterY-30,'Glouglou !','#fff');
+  if(phase==='resolve'&&endT>0){cam.goal={x:u.x,y:waterY-60};endT=Math.min(endT,20)}for(let i=0;i<10;i++)P({k:'bubble',x:u.x+rr(-6,6),y:waterY+rr(0,20),vy:-rr(.3,.8),life:rr(30,70),s:rr(1.5,3.5)});
   if(u===cur&&(phase==='play'||phase==='retreat'))endControl()}
  for(const o of objs)if(o.type==='crate'&&!o.dead&&(u.x-o.x)**2+(u.y-o.y)**2<(u.r+12)**2){o.dead=true;collect(u,o)}
 }
@@ -493,10 +494,12 @@ function flowUpdate(){
   const ta=teamsAlive();
   if(ta.length<=1){gameOver(ta[0]);return}
   if(!sdOn&&opt.sd&&turnNo>=teams.length*10){sdOn=true;banner('La mer monte !','#3d9fd6')}
-  if(sdOn&&!risen){risen=true;phase='rise';water0=waterY-30;return}
+  // the sea rises during the pause between turns, not before it
+  if(sdOn&&!risen){risen=true;water0=waterY-30}
   if(opt.crates&&!crated){crated=true;if(rnd()<.45&&objs.filter(o=>o.type==='crate').length<4){const x=rr(200,W-200),kind=rnd()<.35?'health':'weapon';
    spawn({type:'crate',phys:1,kind,loot:CRATE_LOOT[rnd()*CRATE_LOOT.length|0],x,y:-30,vx:0,vy:0,chute:true,fuse:0})}}
   // a short pause to see the result of the shot before the next player
+  if(waterY>water0)waterY=Math.max(water0,waterY-1);
   if(++endT<90)return;
   nextTurn()}
  else if(phase==='rise'){waterY=Math.max(water0,waterY-1);if(waterY<=water0){phase='settle';settleT=0;calmT=0}}
@@ -906,7 +909,7 @@ function frame(now){acc+=Math.min(100,now-last);last=now;let n=0;
  while(acc>=1000/60&&n<5){if(phase!=='menu'&&!paused&&phase!=='over')update();else{time++;for(const p of parts)p.life--;parts=parts.filter(p=>p.life>0)}acc-=1000/60;n++}
  render();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__blobs={busy:()=>[...units.filter(u=>u.alive&&!u.ground).map(u=>'unit'),...objs.filter(objActive).map(o=>o.type)],proj:()=>objs.filter(o=>FOLLOW.has(o.type)).map(o=>[o.type,o.x|0,o.y|0]),cam:()=>({x:cam.x,y:cam.y,z:cam.z}),units:()=>units.map(u=>[u.name,u.team,Math.round(u.x),Math.round(u.y),u.hp,u.alive]),get s(){return{phase,turnNo,teams:teams.map(t=>t.name),alive:units.filter(u=>u.alive).length,cur:cur&&cur.name,weapon,objs:objs.length}},
+window.__blobs={busy:()=>[...units.filter(u=>u.alive&&!u.ground).map(u=>'unit'),...objs.filter(objActive).map(o=>o.type)],proj:()=>objs.filter(o=>FOLLOW.has(o.type)).map(o=>[o.type,o.x|0,o.y|0]),cam:()=>({x:cam.x,y:cam.y,z:cam.z,goal:cam.goal}),units:()=>units.map(u=>[u.name,u.team,Math.round(u.x),Math.round(u.y),u.hp,u.alive]),get s(){return{phase,turnNo,teams:teams.map(t=>t.name),alive:units.filter(u=>u.alive).length,cur:cur&&cur.name,weapon,objs:objs.length}},
  setAll:type=>{opt.teams.forEach((t,i)=>t.type=i<2?type:'off')},start:startGame,step:n=>{for(let i=0;i<n;i++)if(phase!=='menu'&&phase!=='over')update()}};
 }
 </script>
