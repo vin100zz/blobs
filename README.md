@@ -31,13 +31,16 @@ Bazooka (dévié par le vent), missile guidé, grenade (mèche de 1 à 5 s), gre
 | 1 à 5 | Mèche des grenades |
 | Tab ou clic droit | Choisir une arme |
 | Clic | Cible du missile, de la frappe aérienne, du téléporteur, de la poutre |
+| ← → ↑ ↓, téléporteur en main | Déplacer la vue, le blob ne bouge pas |
 | Glisser | Déplacer la vue |
 | Molette, + −, pincer | Zoomer (la molette zoome sous le curseur) |
 | Échap, M | Pause, son |
 
 Sur téléphone et tablette, des boutons à l'écran remplacent le clavier.
 
-La caméra suit les projectiles en vol et ne se recentre sur un blob qu'au changement de joueur.
+La caméra suit les projectiles en vol et ne se recentre sur un blob qu'au changement de joueur. Pour une frappe aérienne, elle suit l'avion jusqu'au largage, puis les bombes, et reste sur les dégâts.
+
+Au fusil à pompe, les dégâts du premier coup sont décomptés avant le second : un blob tombé à 0 meurt aussitôt.
 
 ## Images
 

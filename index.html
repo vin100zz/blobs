@@ -169,6 +169,7 @@ kbd{font:800 12px Nunito,sans-serif;background:#1f150e;border:1px solid var(--ed
         <span><kbd>1</kbd>–<kbd>5</kbd></span><span>Mèche des grenades, en secondes</span>
         <span><kbd>Tab</kbd> ou clic droit</span><span>Choisir une arme</span>
         <span>Clic</span><span>Cible du missile, de la frappe aérienne, du téléporteur, de la poutre</span>
+        <span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span><span>Avec le téléporteur : déplacer la vue (le blob ne bouge pas)</span>
         <span>Glisser</span><span>Déplacer la vue</span>
         <span>Molette, <kbd>+</kbd> <kbd>−</kbd>, pincer</span><span>Zoomer (la molette zoome sous le curseur)</span>
         <span><kbd>Échap</kbd> · <kbd>M</kbd></span><span>Pause · son</span>
@@ -245,7 +246,7 @@ const WEAPONS=[
  {id:'dynamite',name:'Dynamite',n:1,tip:'Posée là, 5 s : file !'},
  {id:'mine',name:'Mine',n:2,tip:'Armée au bout de 3 s'},
  {id:'air',name:'Frappe aérienne',n:1,target:1,instant:1,tip:'Clique la cible'},
- {id:'teleport',name:'Téléporteur',n:2,target:1,instant:1,tip:'Clique un endroit libre'},
+ {id:'teleport',name:'Téléporteur',n:2,target:1,instant:1,tip:'Flèches : déplacer la vue · clic : destination'},
  {id:'girder',name:'Poutre',n:2,target:1,instant:1,tip:'↑ ↓ tourner · clic poser'},
  {id:'skip',name:'Passer son tour',n:Infinity,tip:'Fin du tour'}
 ];
@@ -412,7 +413,11 @@ function placeGirder(x,y,a,test){
 let teams=[],units=[],objs=[],parts=[],phase='menu',paused=false,time=0;
 let cur=null,teamIdx=-1,turnNo=0,turnT=45,retreatT=0,weapon='bazooka',fuse=3,power=0,charging=false,fired=false,locked=false,shots=0,burst=0,target=null,girderA=0;
 let endT=0,wind=0,shake=0,settleT=0,calmT=0,deathT=0,dying=null,risen=false,crated=false,sdOn=false,moved=false,water0=H-70;
-const cam={x:W/2,y:H/2,z:1,goal:null};
+let holdT=0,drop=null,dropT=0,between=false;
+/* Pauses between turns, in frames (60 a second): long enough to see what just happened. */
+const DIE_T=80,HOLD_T=55,END_T=110;
+// zt: the zoom the view is easing to, keeping the world point under the screen point (ax,ay) in place
+const cam={x:W/2,y:H/2,z:1,zt:1,ax:0,ay:0,t:0,goal:null,last:null};
 const keys={};let mouse={x:0,y:0,wx:W/2,wy:H/2};
 
 /* ---------- audio ---------- */
@@ -495,6 +500,8 @@ function updObj(o){
   else if(h){o.dead=true;o.type==='frag'?explode(o.x,o.y,25,20):o.type==='bomb'?explode(o.x,o.y,36,30):explode(o.x,o.y,50,50)}
   if(o.x<-500||o.x>W+500||o.y<-3000)o.dead=true;return}
  if(o.type==='plane'){o.x+=o.dir*11;while(o.drops.length&&(o.x-o.drops[0])*o.dir>=0){o.drops.shift();spawn({type:'bomb',x:o.x,y:o.y+10,vx:o.dir*3,vy:1})}
+  // once its bombs are away the camera follows them down to the ground and stays on the damage
+  if(!o.drops.length)o.noFollow=true;
   if((o.x-o.end)*o.dir>0)o.dead=true;return}
  if(o.phys){const[rad,b,f]=BODY[o.type];
   if(o.rest){if(!hitCircle(o.x,o.y+1.5,rad))o.rest=false}
@@ -535,7 +542,7 @@ function updUnit(u){
    if(u.still>24){u.ground=true;u.vx=u.vy=0;u.still=0;u.flip=0}}
   if(u.x<-60||u.x>W+60)u.vx*=.99}
  if(u.y>waterY+4){u.alive=false;u.hp=0;splashAt(u.x,22);floatText(u.x,waterY-30,'Glouglou !','#fff');
-  if(phase==='resolve'&&endT>0){cam.goal={x:u.x,y:waterY-60};endT=Math.min(endT,20)}for(let i=0;i<10;i++)P({k:'bubble',x:u.x+rr(-6,6),y:waterY+rr(0,20),vy:-rr(.3,.8),life:rr(30,70),s:rr(1.5,3.5)});
+  if(phase!=='play'){cam.goal={x:u.x,y:waterY-60};holdT=Math.max(holdT,HOLD_T)}for(let i=0;i<10;i++)P({k:'bubble',x:u.x+rr(-6,6),y:waterY+rr(0,20),vy:-rr(.3,.8),life:rr(30,70),s:rr(1.5,3.5)});
   if(u===cur&&(phase==='play'||phase==='retreat'))endControl()}
  for(const o of objs)if(o.type==='crate'&&!o.dead&&(u.x-o.x)**2+(u.y-o.y)**2<(u.r+12)**2){o.dead=true;collect(u,o)}
 }
@@ -562,10 +569,10 @@ function startGame(){
  turnNo=0;teamIdx=-1;sdOn=false;water0=waterY;paused=false;
  $('#menu').hidden=true;$('#over').hidden=true;$('#hud').hidden=false;$('#touch').classList.add('show');
  buildTeamBars();
- cam.z=defZoom();phase='settle';settleT=0;calmT=0;endT=0;risen=true;crated=true;
+ setZoom(defZoom());cam.last=null;phase='settle';settleT=0;calmT=0;endT=0;holdT=0;drop=null;risen=true;crated=true;
 }
 function nextTurn(){
- turnNo++;endT=0;
+ turnNo++;endT=0;holdT=0;drop=null;
  const alive=t=>units.some(u=>u.alive&&u.team===t.idx);
  for(let k=1;k<=teams.length;k++){const t=teams[(teamIdx+k)%teams.length];if(alive(t)){teamIdx=t.idx;break}}
  const tm=teams[teamIdx],mine=units.filter(u=>u.team===teamIdx);
@@ -578,27 +585,49 @@ function nextTurn(){
 }
 function calm(){if(burst>0)return false;for(const u of units)if(u.alive&&!u.ground)return false;for(const o of objs)if(objActive(o))return false;return true}
 function teamsAlive(){return teams.filter(t=>units.some(u=>u.alive&&u.team===t.idx&&u.hp>0))}
+// the health shown above each blob counts towards its real health; true while one is still counting
+function tickHP(){let t=false;for(const u of units){const tg=Math.max(0,u.hp);if(u.shown>tg){u.shown=Math.max(tg,u.shown-2);t=true}else if(u.shown<tg){u.shown=Math.min(tg,u.shown+2);t=true}}return t}
+const onScreen=(x,y,m)=>Math.abs(x-cam.x)*cam.z<SW/2-m&&Math.abs(y-cam.y)*cam.z<SH/2-m;
+/* A blob at 0 says goodbye, then bursts and leaves a grave. Returns true while one is dying, 'boom' when it bursts.
+   landed: only one that has landed, for the pause between the two shotgun shots, when the victim may still be flying. */
+function dieStep(landed){
+ if(dying&&!dying.alive){dying=null;deathT=0}
+ if(!dying)dying=units.find(u=>u.alive&&u.hp<=0&&(u.ground||!landed))||null;
+ if(!dying)return false;
+ if(++deathT===1){floatText(dying.x,dying.y-34,'Adieu…','#fff');if(!landed||!onScreen(dying.x,dying.y,90))cam.goal={x:dying.x,y:dying.y-40}}
+ if(deathT<=DIE_T)return true;
+ const d=dying;dying=null;deathT=0;d.alive=false;spawn({type:'grave',phys:1,x:d.x,y:d.y,vx:0,vy:-2,team:d.team});explode(d.x,d.y,28,15);return'boom'}
+/* Shotgun: the damage of the first shot is counted before the second one, and a blob it brought to 0 dies there and then.
+   'between' holds the second shot and the clock meanwhile. */
+function betweenShots(){
+ between=false;if(!(phase==='play'&&weapon==='shotgun'&&shots===1))return;
+ if(teamsAlive().length<=1){endControl();return}
+ if(tickHP()){between=true;return}
+ const r=dieStep(true);between=!!r||units.some(u=>u.alive&&u.hp<=0);
+ if(r==='boom'&&phase==='play'&&!onScreen(cur.x,cur.y,90))cam.goal={x:cur.x,y:cur.y-60}}
 function flowUpdate(){
  if(phase==='settle'){settleT++;calmT=calm()?calmT+1:0;
   if(calmT>12||settleT>60*12){if(settleT>60*12){for(const u of units)if(u.alive){u.ground=true;u.vx=u.vy=0}for(const o of objs)if(o.phys&&o.type!=='mine'){o.rest=true}}phase='resolve';deathT=0;dying=null}}
  else if(phase==='resolve'){
-  let ticking=false;for(const u of units){const tg=Math.max(0,u.hp);if(u.shown>tg){u.shown=Math.max(tg,u.shown-2);ticking=true}else if(u.shown<tg){u.shown=Math.min(tg,u.shown+2);ticking=true}}
-  if(ticking)return;
-  if(!dying)dying=units.find(u=>u.alive&&u.hp<=0)||null;
-  if(dying){if(++deathT===1)floatText(dying.x,dying.y-34,'Adieu…','#fff');
-   if(deathT>40){const d=dying;d.alive=false;spawn({type:'grave',phys:1,x:d.x,y:d.y,vx:0,vy:-2,team:d.team});explode(d.x,d.y,28,15);dying=null;deathT=0;phase='settle';settleT=0;calmT=0}return}
+  if(tickHP())return;
+  const r=dieStep(false);
+  if(r){if(r==='boom'){phase='settle';settleT=0;calmT=0;holdT=HOLD_T}return}
+  // a moment to look at a grave or a blob that drowned
+  if(holdT>0){holdT--;return}
   const ta=teamsAlive();
   if(ta.length<=1){gameOver(ta[0]);return}
   if(!sdOn&&opt.sd&&turnNo>=teams.length*10){sdOn=true;banner('La mer monte !','#3d9fd6')}
-  // the sea rises during the pause between turns, not before it
-  if(sdOn&&!risen){risen=true;water0=waterY-30}
+  // the sea rises during the pause between turns, slowly, in view
+  if(sdOn&&!risen){risen=true;water0=waterY-30;if(!onScreen(cam.x,waterY,40))cam.goal={x:cam.x,y:waterY-SH/cam.z*.25}}
+  if(waterY>water0){waterY=Math.max(water0,waterY-.4);if(waterY===water0)holdT=HOLD_T;return}
+  // a crate comes down on its parachute: the camera follows it, then a moment to see where it landed
   if(opt.crates&&!crated){crated=true;if(rnd()<.45&&objs.filter(o=>o.type==='crate').length<4){const x=rr(200,W-200),kind=rnd()<.35?'health':'weapon';
-   spawn({type:'crate',phys:1,kind,loot:CRATE_LOOT[rnd()*CRATE_LOOT.length|0],x,y:-30,vx:0,vy:0,chute:true,fuse:0})}}
-  // a short pause to see the result of the shot before the next player
-  if(waterY>water0)waterY=Math.max(water0,waterY-1);
-  if(++endT<90)return;
+   let gy=waterY;for(let y=0;y<waterY;y+=4)if(solid(x,y)){gy=y;break}
+   drop=spawn({type:'crate',phys:1,kind,loot:CRATE_LOOT[rnd()*CRATE_LOOT.length|0],x,y:Math.max(-30,gy-340),vx:0,vy:0,chute:true,fuse:0});dropT=0}}
+  if(drop){if(!drop.dead&&drop.chute&&++dropT<60*8){cam.goal={x:drop.x,y:drop.y+30};return}drop=null;holdT=HOLD_T;return}
+  // a last pause on the result of the turn before the next player
+  if(++endT<END_T)return;
   nextTurn()}
- else if(phase==='rise'){waterY=Math.max(water0,waterY-1);if(waterY<=water0){phase='settle';settleT=0;calmT=0}}
 }
 function gameOver(t){phase='over';sfx.win();$('#hud').hidden=true;$('#touch').classList.remove('show');closeWeapons();
  $('#otitle').textContent=t?`${t.name} gagne\u00a0!`:'Match nul';$('#otitle').style.color=t?t.color:'';
@@ -611,7 +640,7 @@ const hasAmmo=id=>teams[cur.team].ammo[id]>0;
 function useAmmo(id){const a=teams[cur.team].ammo;if(a[id]!==Infinity)a[id]--;teams[cur.team].last=a[id]>0?id:'bazooka'}
 function setWeapon(id){if(phase!=='play'||locked||!hasAmmo(id))return;weapon=id;target=null;charging=false;power=0;showHint()}
 function pressFire(){
- if(phase!=='play'||burst>0||fired&&weapon!=='shotgun')return;const w=WBY[weapon];if(!hasAmmo(weapon))return;
+ if(phase!=='play'||burst>0||between||fired&&weapon!=='shotgun')return;const w=WBY[weapon];if(!hasAmmo(weapon))return;
  if(w.instant){hint('Clique sur la carte pour viser');return}
  if(w.id==='homing'&&!target){hint('Clique d’abord sur la cible');return}
  if(w.charge){charging=true;power=0;return}fire()}
@@ -647,40 +676,73 @@ function worldClick(x,y){
 const ai={st:'',t:0,jobs:[],best:null,walked:0,dir:1,cool:0};
 function aiStart(){Object.assign(ai,{st:'wait',t:0,jobs:[],best:null,walked:0,cool:0})}
 function exposed(x,y){for(let yy=0;yy<y-14;yy+=4)if(solid(x,yy))return false;return true}
-function aiScore(x,y,r,dmg,me){let s=0,near=1e9;
- for(const e of units){if(!e.alive)continue;const d=Math.hypot(e.x-x,e.y-y)-e.r*.5;if(e.team!==me.team)near=Math.min(near,d);
+// damage score of an explosion at (x,y): enemies hurt or killed count for it, own blobs against it
+function aiDmg(x,y,r,dmg,me){let s=0;
+ for(const e of units){if(!e.alive)continue;const d=Math.hypot(e.x-x,e.y-y)-e.r*.5;
   if(d<r){const dm=Math.max(1,dmg*(1-Math.max(0,d)/r)),kill=dm>=e.hp;
    if(e.team===me.team)s-=dm*(e===me?2.4:1.6)+(kill?45:0);else s+=Math.min(dm,e.hp)+(kill?35:0)+(e.y>waterY-90?8:0)}}
- return s-Math.min(near,600)*.012}
-function aiSim(id,u,face,ang,pow){
- const dx=Math.cos(ang)*face,dy=-Math.sin(ang),S=id==='bazooka'?VROCKET:VNADE,o={x:u.x+dx*12,y:u.y-2+dy*12,vx:dx*pow*S,vy:dy*pow*S};
- if(id==='bazooka'){for(let t=1;t<420;t++){o.vy+=G;o.vx+=wind*WK;const h=rayStep(o,3,u,t);if(h==='water')return null;if(h)return o;if(o.x<-300||o.x>W+300)return null}return null}
- for(let t=1;t<=180;t++){o.vy+=G;moveBody(o,4,.5,.88);if(o.y>waterY)return null}return o}
+ return s}
+// a small pull towards the nearest enemy, so that a miss still lands close
+function aiNear(x,y,me){let n=1e9;for(const e of units)if(e.alive&&e.team!==me.team)n=Math.min(n,Math.hypot(e.x-x,e.y-y)-e.r*.5);return Math.min(n,600)*.012}
+const aiScore=(x,y,r,dmg,me)=>aiDmg(x,y,r,dmg,me)-aiNear(x,y,me);
+// where a rocket fired at this angle and power explodes; o.unit when it hits a blob straight on
+function aiRocket(u,face,ang,pow){
+ const dx=Math.cos(ang)*face,dy=-Math.sin(ang),o={x:u.x+dx*12,y:u.y-2+dy*12,vx:dx*pow*VROCKET,vy:dy*pow*VROCKET};
+ for(let t=1;t<420;t++){o.vy+=G;o.vx+=wind*WK;const h=rayStep(o,3,u,t);if(h==='water')return null;
+  if(h){o.unit=units.some(e=>e.alive&&e!==u&&(o.x-e.x)**2+(o.y-e.y)**2<(e.r+4)**2);return o}if(o.x<-300||o.x>W+300)return null}
+ return null}
+// a grenade thrown at this angle and power: at(x,y,s) for where it explodes with a fuse of s = 1 to 5 seconds
+function aiNade(u,face,ang,pow,at){
+ const dx=Math.cos(ang)*face,dy=-Math.sin(ang),o={x:u.x+dx*12,y:u.y-2+dy*12,vx:dx*pow*VNADE,vy:dy*pow*VNADE};
+ for(let t=1;t<=300;t++){o.vy+=G;
+  if(moveBody(o,4,.5,.88)&&o.ny<-.5&&Math.hypot(o.vx,o.vy)<.6){for(let s=Math.ceil(t/60);s<=5;s++)at(o.x,o.y,s);return}   // at rest: it stays there
+  if(o.y>waterY)return;
+  if(t%60===0)at(o.x,o.y,t/60)}}
+// a straight line of fire to e (shotgun, uzi): side, angle and distance, or null when terrain or a team-mate is in the way
+function aiLine(u,e){const dx=e.x-u.x,dy=e.y-u.y+2,d=Math.hypot(dx,dy);if(d<1)return null;
+ for(let s=12;s<d-8;s+=3)if(solid(u.x+dx/d*s,u.y-2+dy/d*s))return null;
+ for(const m of units)if(m.alive&&m!==u&&m.team===u.team){const k=((m.x-u.x)*dx+(m.y-u.y+2)*dy)/d;if(k>0&&k<d&&Math.abs((m.x-u.x)*dy-(m.y-u.y+2)*dx)/d<m.r+2)return null}
+ return{face:Math.sign(dx)||1,ang:Math.atan2(-dy,Math.abs(dx)),d}}
+// the best move found so far for each weapon
+function aiOffer(p){const b=ai.best[p.id];if(!b||p.score>b.score)ai.best[p.id]=p}
 function aiPrep(){
- const u=cur,tm=teams[u.team];ai.jobs=[];ai.best={score:-1e9};
- for(const id of['bazooka','grenade'])for(const face of[-1,1])for(let a=-.7;a<1.5;a+=.07)ai.jobs.push([id,face,a]);
- const enemies=units.filter(e=>e.alive&&e.team!==u.team);
- const offer=p=>{if(p.score>ai.best.score)ai.best=p};
- for(const e of enemies){const dx=e.x-u.x,dy=e.y-u.y,d=Math.hypot(dx,dy);
-  if(d<26&&tm.ammo.bat>0)offer({score:34+(e.hp<=30?35:0),id:'bat',face:Math.sign(dx)||1,ang:.5});
-  if(d<460&&d>20){let clear=true;for(let s=12;s<d-8;s+=3)if(solid(u.x+dx/d*s,u.y-2+dy/d*s)){clear=false;break}
-   if(clear)offer({score:Math.min(50,e.hp)+(e.hp<=50?30:0)-6,id:'shotgun',face:Math.sign(dx)||1,ang:Math.atan2(-(dy+2),Math.abs(dx))})}
+ const u=cur,tm=teams[u.team];ai.jobs=[];ai.best={};
+ for(const id of['bazooka','nade'])for(const face of[-1,1])for(let a=-.7;a<1.5;a+=.07)ai.jobs.push([id,face,a]);
+ for(const e of units){if(!e.alive||e.team===u.team)continue;const dx=e.x-u.x,dy=e.y-u.y,d=Math.hypot(dx,dy);
+  // up close: the bat, the shotgun and the uzi, when nothing stands in the way
+  if(d<26&&tm.ammo.bat>0)aiOffer({score:34+(e.hp<=30?35:0)+(e.y>waterY-120?10:0),id:'bat',face:Math.sign(dx)||1,ang:.5});
+  const l=d<460&&d>20?aiLine(u,e):null;
+  if(l){aiOffer({score:Math.min(50,e.hp)+(e.hp<=50?30:0)-6,id:'shotgun',face:l.face,ang:l.ang});
+   // the uzi spreads: its ten bullets all hit up close, fewer further away
+   if(tm.ammo.uzi>0&&d<260){const dm=50*Math.min(1,9/(d*.07));aiOffer({score:Math.min(dm,e.hp)+(dm>=e.hp?30:0)+(e.y>waterY-90?8:0)-8,id:'uzi',face:l.face,ang:l.ang})}}
+  // from afar, on a blob with open sky above it
   if(tm.ammo.air>0&&exposed(e.x,e.y)&&d>120){let s=0;for(let i=0;i<5;i++){const bx=e.x+(i-2)*26;let by=e.y;for(let yy=0;yy<waterY;yy+=4)if(solid(bx,yy)){by=yy;break}s+=aiScore(bx,by,36,30,u)*.8}
-   offer({score:s,id:'air',tx:e.x,ty:e.y})}
+   aiOffer({score:s,id:'air',tx:e.x,ty:e.y})}
   if(tm.ammo.homing>0&&exposed(e.x,e.y)&&d>160){const face=Math.sign(dx)||1;let ok=true;for(let s=12;s<140;s+=4)if(solid(u.x+Math.cos(1.1)*face*s,u.y-Math.sin(1.1)*s)){ok=false;break}
-   if(ok)offer({score:aiScore(e.x,e.y,50,50,u)*.85,id:'homing',face,ang:1.1,pow:.36,tx:e.x,ty:e.y})}}
+   if(ok)aiOffer({score:aiScore(e.x,e.y,50,50,u)*.85,id:'homing',face,ang:1.1,pow:.36,tx:e.x,ty:e.y})}}
 }
+/* Trajectories of rockets and grenades, scored weapon by weapon. A rocket that hits a blob straight on is surer;
+   grenades bounce, so they count a little less; the cluster grenade (main burst plus five fragments that land
+   around it) is preferred to the plain one while there are any left. Each grenade throw is tried with every fuse. */
 function aiThink(){
- const u=cur;
- for(let n=0;n<8&&ai.jobs.length;n++){const[id,face,a]=ai.jobs.pop();
-  for(let p=.2;p<=1.001;p+=.04){const r=aiSim(id,u,face,a,p);if(!r)continue;const s=aiScore(r.x,r.y,50,50,u);if(s>ai.best.score)ai.best={score:s,id,face,ang:a,pow:p}}}
+ const u=cur,t0=performance.now(),clu=teams[u.team].ammo.cluster>0;
+ // as many trajectories as fit in a few milliseconds a frame
+ while(ai.jobs.length&&performance.now()-t0<6){const[id,face,a]=ai.jobs.pop();
+  for(let p=.2;p<=1.001;p+=.04){
+   if(id==='bazooka'){const r=aiRocket(u,face,a,p);if(r)aiOffer({score:aiScore(r.x,r.y,50,50,u)+(r.unit?5:0),id,face,ang:a,pow:p})}
+   else aiNade(u,face,a,p,(x,y,s)=>{const n=aiNear(x,y,u);
+    aiOffer({score:aiDmg(x,y,50,50,u)*.9-n,id:'grenade',face,ang:a,pow:p,fuse:s});
+    if(clu)aiOffer({score:(aiDmg(x,y,40,30,u)+aiDmg(x,y,110,22,u)*.55)*1.3-n,id:'cluster',face,ang:a,pow:p,fuse:s})})}}
  if(ai.jobs.length)return;
- const b=ai.best;
- if(b.score<6&&ai.walked<1&&turnT>14){const en=units.filter(e=>e.alive&&e.team!==u.team).sort((p,q)=>Math.abs(p.x-u.x)-Math.abs(q.x-u.x))[0];
+ const all=Object.values(ai.best).sort((p,q)=>q.score-p.score),top=all[0];
+ if((!top||top.score<6)&&ai.walked<1&&turnT>14){const en=units.filter(e=>e.alive&&e.team!==u.team).sort((p,q)=>Math.abs(p.x-u.x)-Math.abs(q.x-u.x))[0];
   if(en){ai.st='walk';ai.t=0;ai.walked++;ai.dir=Math.sign(en.x-u.x)||1;return}}
- if(b.score<=-12||!b.id){ai.plan={id:'skip'};ai.st='act';ai.t=0;return}
- const err=teams[u.team].type==='easy'?.09:.018,g=()=>(rnd()+rnd()+rnd()-1.5)*err;
- ai.plan={...b};if(b.pow)ai.plan.pow=clamp(b.pow+g()*.64,.12,1);if(b.ang!==undefined&&b.id!=='shotgun'&&b.id!=='bat')ai.plan.ang=b.ang+g();
+ if(!top||top.score<=-12){ai.plan={id:'skip'};ai.st='act';ai.t=0;return}
+ // among the moves nearly as good as the best, a draw weighted by score, so the computer does not always use the same weapon
+ const easy=teams[u.team].type==='easy',near=top.score>0?all.filter(b=>b.score>=top.score*(easy?.65:.82)):[top];
+ let r=rnd()*near.reduce((s,b)=>s+b.score,0),b=near[0];for(const c of near)if((r-=c.score)<=0){b=c;break}
+ const err=easy?.09:.018,g=()=>(rnd()+rnd()+rnd()-1.5)*err;
+ ai.plan={...b};if(b.pow)ai.plan.pow=clamp(b.pow+g()*.64,.12,1);if(b.ang!==undefined&&b.id!=='shotgun'&&b.id!=='bat'&&b.id!=='uzi')ai.plan.ang=b.ang+g();
  ai.st='act';ai.t=0}
 function aiUpdate(){
  const u=cur;ai.t++;if(phase!=='play')return;
@@ -691,20 +753,29 @@ function aiUpdate(){
   if(ai.t>150||!ahead){u.walking=false;if(u.ground){ai.st='think';aiPrep()}}return}
  if(ai.st==='act'){const p=ai.plan;
   if(weapon!==p.id){setWeapon(p.id);ai.t=0;return}
-  if(ai.t<18||burst>0)return;
+  if(ai.t<18||burst>0||between)return;
   if(ai.cool>0){ai.cool--;return}
   if(p.id==='skip'){fire();return}
   if(p.id==='air'){worldClick(p.tx,p.ty);return}
   if(p.id==='homing'&&!target){target={x:p.tx,y:p.ty};return}
+  // second shotgun shot: aim again, as the first one has pushed or finished off its target
+  if(p.id==='shotgun'&&shots===1&&!p.again){p.again=1;let best=null;
+   for(const e of units)if(e.alive&&e.hp>0&&e.team!==u.team){const l=aiLine(u,e);if(l&&l.d<800&&(!best||l.d<best.d))best=l}
+   if(best){p.face=best.face;p.ang=best.ang}return}
   if(u.face!==p.face){u.face=p.face;return}
-  if(WBY[p.id].fuse)fuse=3;
+  if(WBY[p.id].fuse)fuse=p.fuse||3;
   const da=p.ang-u.aim;if(Math.abs(da)>.025){u.aim+=Math.sign(da)*.025;return}u.aim=p.ang;
   if(WBY[p.id].charge){if(!charging){charging=true;power=0}power+=1/85;if(power>=p.pow){power=p.pow;fire()}}
   else{fire();ai.cool=35}}}
 
 /* ---------- update ---------- */
+// with the teleporter in hand the blob stays put, and the arrows move the view to look for a spot
+const scouting=()=>weapon==='teleport'&&phase==='play'&&!fired;
 function humanControl(){
- const u=cur;if(!u.ground&&!charging)return;
+ const u=cur;
+ if(scouting()){u.walking=false;const dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+  if(dx||dy){cam.x+=dx*14/cam.z;cam.y+=dy*14/cam.z;freeCam()}return}
+ if(!u.ground&&!charging)return;
  if(charging){power+=1/85;if(power>=1){power=1;fire()}return}
  if(burst>0)return;
  let m=false;if(keys.ArrowLeft&&!keys.ArrowRight)m=walk(u,-1);else if(keys.ArrowRight&&!keys.ArrowLeft)m=walk(u,1);
@@ -713,9 +784,10 @@ function humanControl(){
 function update(){
  time++;shake*=.86;
  if(cur&&cur.alive&&(phase==='play'||phase==='retreat')){
+  betweenShots();
   if(teams[cur.team].type==='human')humanControl();else aiUpdate();
   if(burst>0){burst--;if(burst%4===0){const[dx,dy]=aimDir(cur),a=Math.atan2(dy,dx)+rr(-.07,.07);sfx.pop();hitscan(cur,Math.cos(a),Math.sin(a),5,1.2,700,6)}if(burst===0&&phase==='play')afterFire()}
-  if(phase==='play'){turnT-=1/60;if(turnT<=0){turnT=0;endControl()}}else if(phase==='retreat'){retreatT-=1/60;calmT=calm()&&!cur.walking?calmT+1:0;if(retreatT<=0||calmT>12)endControl()}}
+  if(phase==='play'){if(!between)turnT-=1/60;if(turnT<=0){turnT=0;endControl()}}else if(phase==='retreat'){retreatT-=1/60;calmT=calm()&&!cur.walking?calmT+1:0;if(retreatT<=0||calmT>12)endControl()}}
  for(const u of units)updUnit(u);
  for(let i=0;i<objs.length;i++)updObj(objs[i]);objs=objs.filter(o=>!o.dead);
  for(const p of parts){p.life--;p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;if(p.k==='smoke'){p.vx+=wind*.008;p.vx*=.98;p.vy*=.98}if(p.k==='fire'){p.vx*=.9;p.vy=p.vy*.9-.05}}
@@ -729,11 +801,18 @@ function defZoom(){return clamp(Math.min(SH/800,SW/1000),.45,1.5)}
 const FOLLOW=new Set(['rocket','homing','grenade','cluster','frag','bomb','dynamite','plane']);
 const freeCam=()=>{cam.goal=null;for(const o of objs)o.noFollow=true};
 function camUpdate(){
+ // smooth zoom: a fixed share of the remaining zoom ratio per 60th of a second, whatever the frame rate
+ const now=performance.now(),dt=Math.min(4,(now-(cam.t||now))/16.7);cam.t=now;
+ if(cam.z!==cam.zt){const[wx,wy]=toWorld(cam.ax,cam.ay);cam.z*=Math.pow(cam.zt/cam.z,1-Math.pow(.8,dt));if(Math.abs(cam.zt/cam.z-1)<.002)cam.z=cam.zt;
+  cam.x=wx-(cam.ax-SW/2)/cam.z;cam.y=wy-(cam.ay-SH/2)/cam.z}
  if(phase==='menu'){cam.x=W/2+Math.sin(time*.0022)*W*.3;cam.y=H*.52}
  else{const proj=objs.filter(o=>FOLLOW.has(o.type)&&!o.dead&&!o.noFollow);
-  if(proj.length){const f=proj[proj.length-1];cam.goal=null;cam.x+=(f.x-cam.x)*.1;cam.y+=(f.y-cam.y)*.1}
-  else if(cur&&cur.alive&&(phase==='play'||phase==='retreat')&&(cur.walking||!cur.ground)){cam.goal=null;cam.x+=(cur.x-cam.x)*.12;cam.y+=(cur.y-40-cam.y)*.12}
-  else if(cam.goal){const g=cam.goal;cam.x+=(g.x-cam.x)*.08;cam.y+=(g.y-cam.y)*.08;if(Math.hypot(g.x-cam.x,g.y-cam.y)*cam.z<2)cam.goal=null}}
+  if(proj.length){const f=proj[proj.length-1];cam.goal=null;cam.last=f;cam.x+=(f.x-cam.x)*.1;cam.y+=(f.y-cam.y)*.1}
+  else{
+   // the camera lags behind a fast projectile: when the one it followed bursts, it goes on to where that happened
+   if(cam.last){const o=cam.last;cam.last=null;if(!o.noFollow)cam.goal={x:o.x,y:o.y-20}}
+   if(cur&&cur.alive&&(phase==='play'||phase==='retreat')&&(cur.walking||!cur.ground)){cam.goal=null;cam.x+=(cur.x-cam.x)*.12;cam.y+=(cur.y-40-cam.y)*.12}
+   else if(cam.goal){const g=cam.goal;cam.x+=(g.x-cam.x)*.08;cam.y+=(g.y-cam.y)*.08;if(Math.hypot(g.x-cam.x,g.y-cam.y)*cam.z<2)cam.goal=null}}}
  const vw=SW/cam.z,vh=SH/cam.z;
  const lo=vw/2-150,hi=W-vw/2+150;cam.x=lo<hi?clamp(cam.x,lo,hi):W/2;
  const tl=-250+vh/2,bl=waterY+140-vh/2;cam.y=tl<bl?clamp(cam.y,tl,bl):(tl+bl)/2}
@@ -958,7 +1037,7 @@ function drawBack(){
    ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.7;ctx.fillStyle=clayPat;ctx.fill();ctx.restore()}})}
 let clayPat=null;
 function render(){
- camUpdate();
+ camUpdate();[mouse.wx,mouse.wy]=toWorld(mouse.x,mouse.y);   // the view may have moved under a still pointer
  ctx.setTransform(DPR,0,0,DPR,0,0);drawBack();
  const z=cam.z,sx=(rnd()-.5)*shake,sy=(rnd()-.5)*shake;
  ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(SW/2-cam.x*z+sx),DPR*(SH/2-cam.y*z+sy));
@@ -1019,8 +1098,8 @@ function keyAction(k){
  if(!humanTurn())return;
  if(k==='Tab'){toggleWeapons();return}
  if(phase!=='play'&&phase!=='retreat')return;
- if(k==='Enter'&&!charging)jump(cur,false);
- else if(k==='Backspace'&&!charging)jump(cur,true);
+ if(k==='Enter'&&!charging&&!scouting())jump(cur,false);
+ else if(k==='Backspace'&&!charging&&!scouting())jump(cur,true);
  else if(k===' '){closeWeapons();pressFire()}
  else if(k>='1'&&k<='5'&&WBY[weapon].fuse&&!fired){fuse=+k;hint(`Mèche : ${k} s`)}
  else if(weapon==='girder'&&(k==='ArrowUp'||k==='ArrowDown'))girderA+=(k==='ArrowUp'?-1:1)*Math.PI/12}
@@ -1038,8 +1117,15 @@ addEventListener('keyup',e=>{keys[e.key]=false;keyUp(e.key)});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 let drag=null;
 const toWorld=(x,y)=>[(x-SW/2)/cam.z+cam.x,(y-SH/2)/cam.z+cam.y];
-cv.addEventListener('contextmenu',e=>e.preventDefault());
-function zoomAt(f,sx,sy,keep){const[wx,wy]=toWorld(sx,sy);cam.z=clamp(cam.z*f,.4,2.2);cam.x=wx-(sx-SW/2)/cam.z;cam.y=wy-(sy-SH/2)/cam.z;if(keep)freeCam()}
+/* No browser menu anywhere on the page, not only on the map: on Windows it opens when the button is released,
+   over whatever is under the pointer then, often the weapon panel that the press has just opened. */
+addEventListener('contextmenu',e=>{if(!(e.target.closest&&e.target.closest('input,textarea')))e.preventDefault()});
+// a right click on the panel or the bottom bar also opens and closes the weapons (the map has its own handler)
+addEventListener('pointerdown',e=>{if(e.button===2&&e.target!==cv&&phase!=='menu'&&!paused&&e.target.closest&&e.target.closest('#hud,#wpanel'))toggleWeapons()});
+const setZoom=z=>{cam.z=cam.zt=z};
+/* Zooms by f around the screen point (sx,sy). The view eases there over a few frames (camUpdate), except with now. */
+function zoomAt(f,sx,sy,keep,now){cam.zt=clamp((now?cam.z:cam.zt)*f,.4,2.2);cam.ax=sx;cam.ay=sy;
+ if(now){const[wx,wy]=toWorld(sx,sy);cam.z=cam.zt;cam.x=wx-(sx-SW/2)/cam.z;cam.y=wy-(sy-SH/2)/cam.z}if(keep)freeCam()}
 const pts=new Map();let pinch=null;
 const pinchState=()=>{const[a,b]=[...pts.values()];return{d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}};
 cv.addEventListener('pointerdown',e=>{audio();if(e.button===2){if(phase!=='menu')toggleWeapons();return}closeWeapons();
@@ -1047,14 +1133,15 @@ cv.addEventListener('pointerdown',e=>{audio();if(e.button===2){if(phase!=='menu'
  if(pts.size===2){drag=null;pinch=pinchState()}else if(pts.size===1)drag={x:e.clientX,y:e.clientY,moved:false,id:e.pointerId}});
 cv.addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;[mouse.wx,mouse.wy]=toWorld(e.clientX,e.clientY);
  if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pinch&&pts.size>=2){const n=pinchState();zoomAt(n.d/pinch.d,n.mx,n.my,true);cam.x-=(n.mx-pinch.mx)/cam.z;cam.y-=(n.my-pinch.my)/cam.z;pinch=n;return}
+ if(pinch&&pts.size>=2){const n=pinchState();zoomAt(n.d/pinch.d,n.mx,n.my,true,true);cam.x-=(n.mx-pinch.mx)/cam.z;cam.y-=(n.my-pinch.my)/cam.z;pinch=n;return}
  if(drag&&drag.id===e.pointerId){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(drag.moved||Math.hypot(dx,dy)>7){drag.moved=true;cam.x-=dx/cam.z;cam.y-=dy/cam.z;freeCam();drag.x=e.clientX;drag.y=e.clientY}}});
 const pointerEnd=(e,click)=>{pts.delete(e.pointerId);
  if(pinch){if(pts.size<2)pinch=null;drag=null;return}
  if(click&&drag&&drag.id===e.pointerId&&!drag.moved&&phase!=='menu'&&humanTurn()){const[x,y]=toWorld(e.clientX,e.clientY);mouse.wx=x;mouse.wy=y;worldClick(x,y)}drag=null};
 cv.addEventListener('pointerup',e=>pointerEnd(e,true));
 cv.addEventListener('pointercancel',e=>pointerEnd(e,false));
-cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.pow(1.0015,-e.deltaY),e.clientX,e.clientY,true)},{passive:false});
+// a wheel notch is 100 px in most browsers, 3 lines in Firefox: both zoom by about 16 %
+cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?SH:1);zoomAt(Math.pow(1.0015,-clamp(d,-300,300)),e.clientX,e.clientY,true)},{passive:false});
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;
  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();keys[k]=true;keyAction(k)});
  const up=()=>{if(keys[k]){keys[k]=false;keyUp(k)}};b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
@@ -1085,7 +1172,7 @@ $('#newmap').onclick=newMap;
 $('#start').onclick=()=>{if(opt.teams.filter(t=>t.type!=='off').length<2){banner('Il faut au moins deux équipes','#e8423f');return}startGame()};
 
 /* ---------- main loop ---------- */
-function resize(){SW=innerWidth;SH=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=SW*DPR;cv.height=SH*DPR;cam.z=defZoom()}
+function resize(){SW=innerWidth;SH=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=SW*DPR;cv.height=SH*DPR;setZoom(defZoom())}
 addEventListener('resize',resize);resize();
 buildMenu();spritesReady.then(newMap);
 let last=performance.now(),acc=0;
