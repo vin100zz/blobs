@@ -42,6 +42,8 @@ SHEETS = {
         ('bat', 160), ('grenade', 96), ('cluster', 96), ('rocket', 128),
         ('missile', 128), ('bomb', 128), ('dynamite', 128), ('mine', 96),
     ]),
+    # a fragment of the cluster grenade, the teleporter's portal and the hourglass for skipping a turn
+    'assets/misc-sheet.png': (3, 1, [('frag', 64), ('portal', 128), ('hourglass', 128)]),
 }
 # sheets whose items stray across the lines of a regular grid: they are cut around each item instead
 LOOSE = {'assets/weapons-sheet.png'}

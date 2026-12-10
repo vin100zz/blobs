@@ -44,7 +44,7 @@ Au fusil à pompe, les dégâts du premier coup sont décomptés avant le second
 
 ## Images
 
-Les décors (arbre, cactus, sapin, arbre mort), une partie des objets (caisse, trousse de soin, tombe, baril, parachute, poutre), le corps des blobs, les nuages, le soleil, l'avion de la frappe aérienne, les bouffées de fumée, les armes et leurs projectiles viennent de planches d'images rangées dans `assets/`. Les armes en main, les projectiles et les icônes du panneau des armes utilisent les mêmes images. Restent dessinés par le code : la flamme des roquettes, l'étincelle de la mèche, le clignotement des mines, les éclats de la grenade à fragments, et les icônes du téléporteur et de « Passer son tour ».
+Les décors (arbre, cactus, sapin, arbre mort), une partie des objets (caisse, trousse de soin, tombe, baril, parachute, poutre), le corps des blobs, les nuages, le soleil, l'avion de la frappe aérienne, les bouffées de fumée, les armes, leurs projectiles (éclats de la grenade à fragments compris), le portail du téléporteur et le sablier de « Passer son tour » viennent de planches d'images rangées dans `assets/`. Les icônes du panneau des armes utilisent les mêmes images, et le portail marque aussi la destination du téléporteur. Restent dessinés par le code : la flamme des roquettes, l'étincelle de la mèche et le clignotement des mines.
 
 La planche des armes (`assets/weapons-sheet.png`) a été obtenue de ChatGPT en présentant les armes comme des jouets en pâte à modeler de dessin animé. Le pistolet à bouchon tient lieu de fusil à pompe, le pistolet jouet de mitraillette.
 
