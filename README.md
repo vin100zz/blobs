@@ -38,3 +38,11 @@ Bazooka (dévié par le vent), missile guidé, grenade (mèche de 1 à 5 s), gre
 Sur téléphone et tablette, des boutons à l'écran remplacent le clavier.
 
 La caméra suit les projectiles en vol et ne se recentre sur un blob qu'au changement de joueur.
+
+## Images
+
+Les décors (arbre, cactus, sapin, arbre mort) et une partie des objets (caisse, trousse de soin, tombe, baril) viennent de planches d'images rangées dans `assets/`. Le reste est dessiné en vectoriel dans le code.
+
+Après avoir modifié ou ajouté une planche, lancer `python tools/sprites.py` (il faut Pillow). Le script découpe chaque planche selon sa grille, réduit les images, les encode en WebP et les inscrit dans `index.html`, entre les marqueurs `sprites:begin` et `sprites:end`. Les planches et leur grille sont déclarées en tête du script.
+
+Les images sont intégrées dans la page plutôt que chargées depuis `assets/`. Le jeu reste ainsi un seul fichier qui s'ouvre directement depuis le disque, et le terrain peut relire les pixels des décors pour calculer les collisions, ce que le navigateur interdit pour une image chargée depuis un fichier local.
