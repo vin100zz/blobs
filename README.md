@@ -41,7 +41,9 @@ La caméra suit les projectiles en vol et ne se recentre sur un blob qu'au chang
 
 ## Images
 
-Les décors (arbre, cactus, sapin, arbre mort) et une partie des objets (caisse, trousse de soin, tombe, baril) viennent de planches d'images rangées dans `assets/`. Le reste est dessiné en vectoriel dans le code.
+Les décors (arbre, cactus, sapin, arbre mort), une partie des objets (caisse, trousse de soin, tombe, baril) et le corps des blobs viennent de planches d'images rangées dans `assets/`. Le reste est dessiné en vectoriel dans le code.
+
+Le corps et le bras des blobs sont en pâte blanche. Le jeu les recolore à la couleur de chaque équipe : le ton moyen de la pâte prend la couleur de l'équipe, les ombres la foncent et les reflets tirent vers le blanc. Le visage (yeux, humeurs, clignement) reste dessiné par le code.
 
 Après avoir modifié ou ajouté une planche, lancer `python tools/sprites.py` (il faut Pillow). Le script découpe chaque planche selon sa grille, réduit les images, les encode en WebP et les inscrit dans `index.html`, entre les marqueurs `sprites:begin` et `sprites:end`. Les planches et leur grille sont déclarées en tête du script.
 

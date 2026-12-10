@@ -23,6 +23,8 @@ SHEETS = {
         ('tree', 320), ('cactus', 320), ('pine', 320), ('dead', 320),
         ('crate', 128), ('health', 128), ('grave', 128), ('barrel', 128),
     ]),
+    # white clay, recoloured per team by the game
+    'assets/blob-sheet.png': (2, 1, [('blob', 192), ('arm', 96)]),
 }
 ALPHA_MIN = 24   # pixels fainter than this do not count when trimming
 PAD = 2          # transparent margin kept around each sprite, in output pixels
