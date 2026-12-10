@@ -41,11 +41,11 @@ La caméra suit les projectiles en vol et ne se recentre sur un blob qu'au chang
 
 ## Images
 
-Les décors (arbre, cactus, sapin, arbre mort), une partie des objets (caisse, trousse de soin, tombe, baril) et le corps des blobs viennent de planches d'images rangées dans `assets/`. Le reste est dessiné en vectoriel dans le code.
+Les décors (arbre, cactus, sapin, arbre mort), une partie des objets (caisse, trousse de soin, tombe, baril), le corps des blobs et les nuages viennent de planches d'images rangées dans `assets/`. Le reste est dessiné en vectoriel dans le code.
 
-Le relief du terrain vient d'une texture de pâte grise raccordable (`assets/clay-texture.png`). Le script en fait un carreau de 256 px en niveaux de gris, centré sur 128 avec un contraste fixé, et le jeu module la luminosité de chaque pixel du terrain avec ce carreau répété. Les couleurs de chaque paysage restent calculées par le code.
+Le relief du terrain vient d'une texture de pâte grise raccordable (`assets/clay-texture.png`). Le script en fait un carreau de 256 px en niveaux de gris, centré sur 128 avec un contraste fixé, et le jeu module la luminosité de chaque pixel du terrain avec ce carreau répété. Les couleurs de chaque paysage restent calculées par le code. Les collines du fond reçoivent le même carreau, plus discret (mode de fusion `soft-light`), qui défile avec elles.
 
-Le corps et le bras des blobs sont en pâte blanche. Le jeu les recolore à la couleur de chaque équipe : le ton moyen de la pâte prend la couleur de l'équipe, les ombres la foncent et les reflets tirent vers le blanc. Le visage (yeux, humeurs, clignement) reste dessiné par le code.
+Le corps et le bras des blobs, ainsi que les nuages, sont en pâte blanche. Le jeu les recolore : les blobs à la couleur de leur équipe, les nuages à la couleur de nuage du paysage. Le ton moyen de la pâte prend cette couleur, les ombres la foncent et les reflets tirent vers le blanc. Le visage des blobs (yeux, humeurs, clignement) reste dessiné par le code.
 
 Après avoir modifié ou ajouté une planche, lancer `python tools/sprites.py` (il faut Pillow et numpy). Le script découpe chaque planche selon sa grille, réduit les images, les encode en WebP et les inscrit dans `index.html`, entre les marqueurs `sprites:begin` et `sprites:end`. Les planches et leur grille sont déclarées en tête du script.
 

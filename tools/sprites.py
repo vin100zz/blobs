@@ -29,6 +29,8 @@ SHEETS = {
     ]),
     # white clay, recoloured per team by the game
     'assets/blob-sheet.png': (2, 1, [('blob', 192), ('arm', 96)]),
+    # white clay, recoloured per landscape by the game
+    'assets/clouds-sheet.png': (1, 3, [('cloud0', 400), ('cloud1', 400), ('cloud2', 400)]),
 }
 # texture -> (name, side of the tile in pixels: a power of two, the game wraps it with a bit mask)
 TEXTURES = {
