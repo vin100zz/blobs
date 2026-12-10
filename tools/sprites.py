@@ -1,7 +1,7 @@
 """Cut the sprite sheets in assets/ into sprites and embed them in index.html.
 
-Each sheet is a grid of items on a transparent background. Every cell is trimmed
-to its visible pixels, scaled down, encoded as WebP and written into index.html,
+Each sheet is a grid of items on a transparent background (or, for the sheets in
+LOOSE, items laid out roughly in rows). Every item is trimmed to its visible pixels, scaled down, encoded as WebP and written into index.html,
 between the "sprites:begin" and "sprites:end" markers, as data URIs. The game
 stays a single file that opens from disk: images from data URIs can be read back
 from a canvas, which the terrain needs to build its collision mask.
@@ -17,7 +17,7 @@ import pathlib
 import re
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -36,7 +36,15 @@ SHEETS = {
         ('plane', 256), ('chute', 192), ('sun', 192),
         ('girder', 256), ('smoke0', 128), ('smoke1', 128),
     ]),
+    # weapons held by the blobs, pointing right, then what they fire or drop
+    'assets/weapons-sheet.png': (4, 3, [
+        ('bazooka', 160), ('homing', 160), ('shotgun', 160), ('uzi', 160),
+        ('bat', 160), ('grenade', 96), ('cluster', 96), ('rocket', 128),
+        ('missile', 128), ('bomb', 128), ('dynamite', 128), ('mine', 96),
+    ]),
 }
+# sheets whose items stray across the lines of a regular grid: they are cut around each item instead
+LOOSE = {'assets/weapons-sheet.png'}
 # texture -> (name, side of the tile in pixels: a power of two, the game wraps it with a bit mask)
 TEXTURES = {
     'assets/clay-texture.png': ('clay', 256),
@@ -47,12 +55,54 @@ QUALITY = 90
 TEX_STD = 32     # contrast of a texture: standard deviation of its grey levels around 128
 
 
+def grid(im, cols, rows):
+    """The cells of a regular grid, row by row."""
+    cw, ch = im.width / cols, im.height / rows
+    for k in range(cols * rows):
+        c, r = k % cols, k // cols
+        yield im.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
+
+
+def islands(im, cols, rows, step=4):
+    """The items of a sheet, each alone on a transparent sheet, row by row: its cols * rows largest
+    separate shapes. Parts of an item a few pixels apart (a fuse, a ring) stay with it; crumbs are dropped."""
+    mask = im.getchannel('A').point(lambda a: 255 if a >= ALPHA_MIN else 0)
+    # a coarse mask (a cell is on if any of its pixels is), grown a little so that near parts join up
+    a = np.asarray(mask.reduce(step).point(lambda a: 255 if a else 0).filter(ImageFilter.MaxFilter(3))) > 0
+    label = np.zeros(a.shape, np.int32)
+    shapes = []   # (cells, mean x, mean y, label)
+    h, w = a.shape
+    for y0, x0 in zip(*np.nonzero(a)):
+        if label[y0, x0]:
+            continue
+        n = len(shapes) + 1
+        label[y0, x0] = n
+        todo, ys, xs = [(y0, x0)], [], []
+        while todo:
+            y, x = todo.pop()
+            ys.append(y)
+            xs.append(x)
+            for v, u in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= v < h and 0 <= u < w and a[v, u] and not label[v, u]:
+                    label[v, u] = n
+                    todo.append((v, u))
+        shapes.append((len(ys), np.mean(xs), np.mean(ys), n))
+    if len(shapes) < cols * rows:
+        raise SystemExit(f'{len(shapes)} separate items found, {cols * rows} expected')
+    big = sorted(shapes, reverse=True)[:cols * rows]
+    big.sort(key=lambda s: s[2])
+    rows_ = [sorted(big[r * cols:(r + 1) * cols], key=lambda s: s[1]) for r in range(rows)]
+    label = label.repeat(step, 0).repeat(step, 1)[:im.height, :im.width]
+    alpha = np.asarray(im.getchannel('A'))
+    for _, _, _, n in (s for row in rows_ for s in row):
+        item = im.copy()
+        item.putalpha(Image.fromarray(np.where(label == n, alpha, 0).astype(np.uint8)))
+        yield item
+
+
 def cut(sheet, cols, rows, cells):
     im = Image.open(ROOT / sheet).convert('RGBA')
-    cw, ch = im.width / cols, im.height / rows
-    for k, (name, size) in enumerate(cells):
-        c, r = k % cols, k // cols
-        cell = im.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
+    for (name, size), cell in zip(cells, (islands if sheet in LOOSE else grid)(im, cols, rows)):
         box = cell.getchannel('A').point(lambda a: 255 if a >= ALPHA_MIN else 0).getbbox()
         if not box:
             raise SystemExit(f'{sheet}: cell {name} is empty')
