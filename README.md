@@ -43,8 +43,10 @@ La caméra suit les projectiles en vol et ne se recentre sur un blob qu'au chang
 
 Les décors (arbre, cactus, sapin, arbre mort), une partie des objets (caisse, trousse de soin, tombe, baril) et le corps des blobs viennent de planches d'images rangées dans `assets/`. Le reste est dessiné en vectoriel dans le code.
 
+Le relief du terrain vient d'une texture de pâte grise raccordable (`assets/clay-texture.png`). Le script en fait un carreau de 256 px en niveaux de gris, centré sur 128 avec un contraste fixé, et le jeu module la luminosité de chaque pixel du terrain avec ce carreau répété. Les couleurs de chaque paysage restent calculées par le code.
+
 Le corps et le bras des blobs sont en pâte blanche. Le jeu les recolore à la couleur de chaque équipe : le ton moyen de la pâte prend la couleur de l'équipe, les ombres la foncent et les reflets tirent vers le blanc. Le visage (yeux, humeurs, clignement) reste dessiné par le code.
 
-Après avoir modifié ou ajouté une planche, lancer `python tools/sprites.py` (il faut Pillow). Le script découpe chaque planche selon sa grille, réduit les images, les encode en WebP et les inscrit dans `index.html`, entre les marqueurs `sprites:begin` et `sprites:end`. Les planches et leur grille sont déclarées en tête du script.
+Après avoir modifié ou ajouté une planche, lancer `python tools/sprites.py` (il faut Pillow et numpy). Le script découpe chaque planche selon sa grille, réduit les images, les encode en WebP et les inscrit dans `index.html`, entre les marqueurs `sprites:begin` et `sprites:end`. Les planches et leur grille sont déclarées en tête du script.
 
 Les images sont intégrées dans la page plutôt que chargées depuis `assets/`. Le jeu reste ainsi un seul fichier qui s'ouvre directement depuis le disque, et le terrain peut relire les pixels des décors pour calculer les collisions, ce que le navigateur interdit pour une image chargée depuis un fichier local.
