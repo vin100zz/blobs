@@ -44,6 +44,11 @@ SHEETS = {
     ]),
     # a fragment of the cluster grenade, the teleporter's portal and the hourglass for skipping a turn
     'assets/misc-sheet.png': (3, 1, [('frag', 64), ('portal', 128), ('hourglass', 128)]),
+    # white clay, recoloured by the game: the bursts of the explosions, a splash drop, crumbs of the ground
+    'assets/effects-sheet.png': (3, 2, [
+        ('burst0', 256), ('burst1', 256), ('drop', 48),
+        ('crumb0', 48), ('crumb1', 48), ('crumb2', 48),
+    ]),
 }
 # sheets whose items stray across the lines of a regular grid: they are cut around each item instead
 LOOSE = {'assets/weapons-sheet.png'}
