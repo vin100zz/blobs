@@ -31,6 +31,11 @@ SHEETS = {
     'assets/blob-sheet.png': (2, 1, [('blob', 192), ('arm', 96)]),
     # white clay, recoloured per landscape by the game
     'assets/clouds-sheet.png': (1, 3, [('cloud0', 400), ('cloud1', 400), ('cloud2', 400)]),
+    # the sun and the smoke are white clay, recoloured by the game
+    'assets/sky-sheet.png': (3, 2, [
+        ('plane', 256), ('chute', 192), ('sun', 192),
+        ('girder', 256), ('smoke0', 128), ('smoke1', 128),
+    ]),
 }
 # texture -> (name, side of the tile in pixels: a power of two, the game wraps it with a bit mask)
 TEXTURES = {
