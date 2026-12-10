@@ -1011,6 +1011,9 @@ function drawWater(front){
  for(const[off,al,col,sp]of layers){ctx.globalAlpha=al;
   const g=ctx.createLinearGradient(0,waterY,0,waterY+260);g.addColorStop(0,hexMix(col,.18,'#ffffff'));g.addColorStop(.25,col);g.addColorStop(1,hexMix(col,.45,'#000000'));ctx.fillStyle=g;
   ctx.beginPath();ctx.moveTo(x0,H+900);for(let x=x0;x<=x1;x+=10)ctx.lineTo(x,wave(x,off,sp));ctx.lineTo(x1,H+900);ctx.fill();
+  // the clay relief of the terrain, stretched along the waves and drifting with them
+  if(clayPat){clayPat.setTransform(new DOMMatrix([1.6,0,0,.8,time*.12*sp+off*37,off*23]));
+   ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=al*.6;ctx.fillStyle=clayPat;ctx.fill();ctx.restore()}
   if(front&&off===6){ctx.globalAlpha=.8;ctx.strokeStyle=T.foam;ctx.lineWidth=2.2;ctx.lineCap='round';ctx.beginPath();for(let x=x0;x<=x1;x+=10){const y=wave(x,off,sp);x===x0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
    ctx.globalAlpha=.55;ctx.fillStyle=T.foam;for(let x=Math.floor(x0/37)*37;x<=x1;x+=37){const k=Math.abs(Math.sin(x*12.9898)*43758.5453%1),t=(time*.02+k*7)%1;if(t<.5){const y=wave(x,off,sp)+6+k*18;ctx.globalAlpha=.5*Math.sin(t*Math.PI*2);ctx.beginPath();ctx.ellipse(x+k*20,y,4+k*5,1,0,0,7);ctx.fill()}}}}
  ctx.globalAlpha=1}

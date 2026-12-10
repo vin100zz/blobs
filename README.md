@@ -46,7 +46,7 @@ Au fusil à pompe, les dégâts du premier coup sont décomptés avant le second
 
 Les décors (arbre, cactus, sapin, arbre mort), une partie des objets (caisse, trousse de soin, tombe, baril), le corps des blobs et les nuages viennent de planches d'images rangées dans `assets/`. Le reste est dessiné en vectoriel dans le code.
 
-Le relief du terrain vient d'une texture de pâte grise raccordable (`assets/clay-texture.png`). Le script en fait un carreau de 256 px en niveaux de gris, centré sur 128 avec un contraste fixé, et le jeu module la luminosité de chaque pixel du terrain avec ce carreau répété. Les couleurs de chaque paysage restent calculées par le code. Les collines du fond reçoivent le même carreau, plus discret (mode de fusion `soft-light`), qui défile avec elles.
+Le relief du terrain vient d'une texture de pâte grise raccordable (`assets/clay-texture.png`). Le script en fait un carreau de 256 px en niveaux de gris, centré sur 128 avec un contraste fixé, et le jeu module la luminosité de chaque pixel du terrain avec ce carreau répété. Les couleurs de chaque paysage restent calculées par le code. Les collines du fond reçoivent le même carreau, plus discret (mode de fusion `soft-light`), qui défile avec elles. La mer (ou la lave) le reçoit aussi, étiré à l'horizontale et dérivant avec les vagues.
 
 Le corps et le bras des blobs, ainsi que les nuages, sont en pâte blanche. Le jeu les recolore : les blobs à la couleur de leur équipe, les nuages à la couleur de nuage du paysage. Le ton moyen de la pâte prend cette couleur, les ombres la foncent et les reflets tirent vers le blanc. Le visage des blobs (yeux, humeurs, clignement) reste dessiné par le code.
 
