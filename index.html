@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Blobs</title>
-<meta name="claude:search" content="Blobs, jeu d'artillerie au tour par tour en 2D, vue de côté : des équipes de blobs en pâte à modeler s'affrontent sur un terrain destructible avec bazooka, grenades, fusil à pompe, dynamite, mines, frappe aérienne, téléporteur et poutres. Vent, caisses parachutées, mer qui monte en fin de partie. À plusieurs sur le même écran ou contre l'ordinateur, dans l'esprit des jeux d'artillerie à la Worms.">
+<meta name="claude:search" content="Blobs, jeu d'artillerie au tour par tour en 2D, vue de côté : des équipes de blobs en pâte à modeler s'affrontent sur un terrain destructible avec bazooka, grenades, fusil à pompe, dynamite, mines, frappe aérienne, téléporteur et poutres. Onze cartes (île, archipel, vallée, montagne, caverne, labyrinthe, pont…), vent, caisses parachutées, mer qui monte en fin de partie. À plusieurs sur le même écran ou contre l'ordinateur, dans l'esprit des jeux d'artillerie à la Worms.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -69,15 +69,22 @@ h1,h2,.lil{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;letter-spa
 /* menus */
 .veil{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at center,rgba(20,12,8,.15),rgba(20,12,8,.6));overflow:auto}
 .veil[hidden]{display:none}
-#menu .board{width:min(760px,100%);padding:clamp(16px,3vw,28px);display:grid;gap:16px}
+#menu .board{width:min(920px,100%);padding:clamp(16px,3vw,28px);display:grid;gap:16px}
 #menu h1{margin:0;font-size:clamp(40px,7vw,64px);line-height:1;color:var(--gold);text-shadow:0 4px 0 #8a4b12,0 8px 18px rgba(0,0,0,.5);text-wrap:balance}
-.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px}
 @media(max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}#side{width:150px}#teams{max-width:none}.tb{grid-template-columns:minmax(0,6em) 1fr;font-size:12px}#hint{bottom:150px}}
 .lbl{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:800}
 .trow{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(0,10.5em);gap:8px;align-items:center;margin-bottom:6px}
 .trow i{width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
 .trow input,.trow select{width:100%;min-height:40px;border-radius:10px;border:2px solid var(--edge);background:#1f150e;padding:6px 8px;font-size:16px}
 .trow.off input{opacity:.4}
+#toponow{color:var(--ink);font-weight:600}
+/* map picker: a live preview of each shape, in the colours of the landscape */
+#maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-bottom:12px}
+#maps button{display:grid;gap:4px;padding:4px 4px 5px;border-radius:10px;border:2px solid var(--edge);background:#1f150e;font-weight:800;font-size:12px;line-height:1.15;text-align:center}
+#maps canvas{position:static;inset:auto;width:100%;height:auto;aspect-ratio:32/15;border-radius:6px}
+#maps button:hover{filter:brightness(1.15)}
+#maps button[aria-pressed=true]{border-color:var(--gold);background:rgba(255,200,61,.16);color:var(--gold)}
 .seg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
 .seg button{flex:1 0 auto;min-height:40px;border-radius:10px;border:2px solid var(--edge);background:#1f150e;padding:4px 10px;font-weight:800;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--gold);color:#3a2206;border-color:#ffe9a8}
@@ -129,14 +136,16 @@ kbd{font:800 12px Nunito,sans-serif;background:#1f150e;border:1px solid var(--ed
         <div id="trows"></div>
         <p class="lbl" style="margin-top:12px">Blobs par équipe</p>
         <div class="seg" data-o="per"></div>
-      </div>
-      <div>
-        <p class="lbl">Paysage</p>
-        <div class="seg" data-o="theme"></div>
         <p class="lbl">Durée d'un tour</p>
         <div class="seg" data-o="time"></div>
         <p class="lbl">Options</p>
         <div class="seg" data-o="flags"></div>
+      </div>
+      <div>
+        <p class="lbl">Paysage</p>
+        <div class="seg" data-o="theme"></div>
+        <p class="lbl" id="mapslbl">Carte <span id="toponow"></span></p>
+        <div id="maps" role="group" aria-labelledby="mapslbl"></div>
       </div>
     </div>
     <details>
@@ -266,7 +275,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'+Object.entries(ICON_PIC).
 const icon=id=>`<i class="ic ic-${id}" aria-hidden="true"></i>`;
 
 /* ---------- options (remembered) ---------- */
-let opt={teams:TNAMES.map((n,i)=>({name:n,type:i===0?'human':i===1?'hard':'off'})),per:4,time:45,theme:'random',mines:true,crates:true,sd:true};
+let opt={teams:TNAMES.map((n,i)=>({name:n,type:i===0?'human':i===1?'hard':'off'})),per:4,time:45,theme:'random',topo:'random',mines:true,crates:true,sd:true};
 try{const s=JSON.parse(localStorage.getItem('blobs-opt'));if(s&&s.teams&&s.teams.length===4)opt={...opt,...s}}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('blobs-opt',JSON.stringify(opt))}catch(e){}};
 
@@ -280,32 +289,137 @@ const hillN=noise2(mulberry(7));
 
 /* ---------- terrain ---------- */
 const TS=2;
-let mask,terr,tctx,T=THEMES.prairie,themeKey='prairie',waterY=H-70,seed=1;
+let mask,terr,tctx,T=THEMES.prairie,themeKey='prairie',waterY=H-70,seed=1,TOPO,topoKey='ile';
 const solid=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&mask[(y|0)*W+(x|0)]===1;
 const CIRC=[...Array(16)].map((_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);
+/* ---------- map shapes ----------
+   Each shape fills the mask and returns surf, the ground line of each column: the soil darkens below it
+   and pebbles stay out of its top layer. Optional: bridge=[a,b,y,sag], a rope bridge laid on the finished
+   terrain, clear=[x0,x1] keeps the props out of a stretch. ceil: a rock ceiling over the whole map
+   (no air strike, crates come down under it). deep: blobs may start on any floor of a column, not only the highest. */
+const edge=(d,w)=>d<0?H*2:d<w?((w-d)/w)**2*H*.8:0;   // a shore: the ground drops into the sea over w pixels
+const shore=(x,a,b,w)=>edge(Math.min(x-a,b-x),w);
+const pn=(n,x,s=330,o=4)=>fbm(n,x/s,.5,o)-.5;
+function fillSurf(surf){for(let x=0;x<W;x++)for(let y=Math.max(0,Math.ceil(surf[x]));y<H;y++)mask[y*W+x]=1}
+function caves(surf,n,th=.63){for(let x=0;x<W;x++){const s=surf[x];for(let y=Math.max(0,Math.ceil(s));y<H;y++)if(y-s>22&&fbm(n,x/120,y/80,3)>th)mask[y*W+x]=0}}
+function hole(x,y,r){const r2=r*r;for(let yy=Math.max(0,y-r|0);yy<=Math.min(H-1,y+r);yy++)for(let xx=Math.max(0,x-r|0);xx<=Math.min(W-1,x+r);xx++)if((xx-x)**2+(yy-y)**2<=r2)mask[yy*W+xx]=0}
+// a floating island, flatter on top
+function floater(cx,cy,rx,ry,n){for(let y=cy-ry|0;y<cy+ry;y++)for(let x=cx-rx|0;x<cx+rx;x++){const dx=(x-cx)/rx,dy=(y-cy)/(y<cy?ry*.45:ry);
+ if(dx*dx+dy*dy<.75+n(x/30,y/30)*.5&&x>=0&&x<W&&y>=0)mask[y*W+x]=1}}
+function floaters(R,n,surf,count){for(let k=0;k<count;k++){const cx=400+R()*(W-800),rx=90+R()*110,ry=34+R()*26;
+ let top=H;for(let x=cx-rx;x<cx+rx;x++)top=Math.min(top,surf[x|0]);
+ const cy=top-140-R()*120;if(cy<H*.12)continue;floater(cx,cy,rx,ry,n)}}
+// a hanging slab: flat on top, its underside hanging lower
+function slab(cx,cy,rx,ry,n){for(let y=cy-ry|0;y<cy+ry*1.6;y++)for(let x=cx-rx|0;x<cx+rx;x++){const dx=Math.abs(x-cx)/rx,dy=(y-cy)/(y<cy?ry*.5:ry*1.6);
+ if(dx**3+dy*dy<.8+n(x/25,y/25)*.35&&x>=0&&x<W&&y>=0&&y<H)mask[y*W+x]=1}}
+// a rope bridge across [a,b]: its planks are solid, the posts and ropes only drawn
+function bridge(a,b,y,sag){
+ const x0=a-16,x1=b+16,L=x1-x0,yAt=x=>y+sag*(1-((2*x-x0-x1)/L)**2),n=Math.floor(L/13),bx=Math.floor(x0)-2,by=Math.floor(y)-10;
+ stamp(bx,by,Math.ceil(L)+6,Math.ceil(sag)+24,g=>{g.translate(-bx,-by);
+  for(let i=0;i<n;i++){const xc=x0+(i+.5)*L/n,u=(2*xc-x0-x1)/L;
+   g.save();g.translate(xc,yAt(xc)+3);g.rotate(Math.atan(-sag*u*4/L));g.fillStyle=i%3?'#9a6a3c':'#8a5c32';g.fillRect(-5.9,-3,11.8,6);
+   g.strokeStyle='rgba(40,20,10,.55)';g.lineWidth=.8;g.strokeRect(-5.9,-3,11.8,6);g.restore()}});
+ tctx.save();tctx.lineCap='round';
+ for(const k of[-1,1]){const p=k<0?a-9:b+9;tctx.fillStyle='#5a3a22';tctx.fillRect(p-3,y-34,6,38);tctx.fillStyle='#7a5032';tctx.fillRect(p-3,y-34,6,3)}
+ const r0=y-30,rope=x=>r0+sag*.9*(1-((2*x-a-b)/(b-a+18))**2);
+ tctx.strokeStyle='#4a2e1a';tctx.lineWidth=.9;for(let i=1;i<n;i+=3){const xc=x0+(i+.5)*L/n;if(xc<a-6||xc>b+6)continue;tctx.beginPath();tctx.moveTo(xc,rope(xc));tctx.lineTo(xc,yAt(xc));tctx.stroke()}
+ tctx.lineWidth=1.8;tctx.beginPath();for(let x=a-9;x<=b+9;x+=4){x===a-9?tctx.moveTo(x,rope(x)):tctx.lineTo(x,rope(x))}tctx.lineTo(b+9,rope(b+9));tctx.stroke();
+ tctx.restore()}
+const TOPOS={
+ ile:{name:'Île unique',gen(R,nA,nB,nC){
+  const surf=new Float32Array(W),chan=R()>.35,amp=.55+R()*.35;
+  for(let x=0;x<W;x++){let h=H*.42+pn(nA,x)*H*amp*1.5+shore(x,0,W,300);
+   if(chan){const c=fbm(nB,x/480,3.7,2);if(c<.36)h+=((.36-c)/.36)*H*1.4}
+   surf[x]=Math.max(H*.16,h)}
+  fillSurf(surf);caves(surf,nC);floaters(R,nA,surf,1+(R()*3|0));return{surf}}},
+ deux:{name:'Deux îles',gen(R,nA,nB,nC){
+  const surf=new Float32Array(W),g=300+R()*220,a=W/2-g/2+(R()-.5)*360,b=a+g,amp=.5+R()*.3;
+  for(let x=0;x<W;x++)surf[x]=Math.max(H*.16,H*.44+pn(nA,x)*H*amp*1.4+(x<a+g/2?shore(x,0,a,260):shore(x,b,W,260)));
+  fillSurf(surf);caves(surf,nC);floaters(R,nA,surf,R()<.5?1:0);return{surf}}},
+ archipel:{name:'Archipel',gen(R,nA,nB,nC){
+  const surf=new Float32Array(W).fill(H*2),n=4+(R()*2|0),gaps=[],ws=[];
+  for(let i=0;i<n-1;i++)gaps.push(110+R()*120);for(let i=0;i<n;i++)ws.push(.7+R()*.6);
+  const room=W-60-gaps.reduce((s,g)=>s+g,0),sw=ws.reduce((s,w)=>s+w,0);let a=30;
+  for(let i=0;i<n;i++){const b=a+room*ws[i]/sw,base=H*(.32+R()*.28),amp=.22+R()*.2,o=R()*50,w=Math.min(160,(b-a)*.35);
+   for(let x=Math.max(0,a|0);x<Math.min(W,b);x++)surf[x]=Math.max(H*.16,base+(fbm(nA,x/260+o,.5,3)-.5)*H*amp+shore(x,a,b,w));
+   a=b+(gaps[i]||0)}
+  fillSurf(surf);caves(surf,nC,.66);return{surf}}},
+ vallee:{name:'Vallée',gen(R,nA,nB,nC){
+  const surf=new Float32Array(W),c=W/2+(R()-.5)*360,hw=200+R()*220,sl=140+R()*120,hi=H*(.2+R()*.1),lo=H*(.7+R()*.06);
+  for(let x=0;x<W;x++){const k=clamp((Math.abs(x-c)-hw)/sl,0,1),s=k*k*(3-2*k);
+   surf[x]=Math.max(H*.16,lo+(hi-lo)*s+pn(nA,x,260)*H*(.12+.2*s)+shore(x,0,W,240))}
+  fillSurf(surf);caves(surf,nC);return{surf}}},
+ montagne:{name:'Montagne',gen(R,nA,nB,nC){
+  const surf=new Float32Array(W),c=W/2+(R()-.5)*300,wd=420+R()*200,peak=H*(.08+R()*.06),base=H*(.64+R()*.08);
+  for(let x=0;x<W;x++){const d=(x-c)/wd,k=Math.exp(-d*d*2.4);
+   surf[x]=Math.max(H*.06,base-(base-peak)*k+pn(nA,x,200)*H*(.1+.12*k)+shore(x,0,W,260))}
+  fillSurf(surf);caves(surf,nC,.66);
+  // a tunnel through the foot of the mountain, more often than not
+  if(R()<.6){const ty=base-(base-peak)*(.22+R()*.14),r=20+R()*5;
+   for(const d of[-1,1])for(let x=c;x>40&&x<W-40;x+=d*4){const y=ty+(fbm(nB,x/140,7.7,2)-.5)*50;hole(x,y,r);if(surf[x|0]>y-r-30)break}}
+  return{surf}}},
+ plateformes:{name:'Plateformes',deep:1,gen(R,nA,nB,nC){
+  const surf=new Float32Array(W),g=H*(.76+R()*.04);
+  for(let x=0;x<W;x++)surf[x]=g+pn(nA,x,300)*H*.16+shore(x,0,W,260);
+  fillSurf(surf);caves(surf,nC,.68);
+  [.56,.4,.24].forEach((lv,li)=>{const n=2+(R()*2|0)+(li===1?1:0),sp=(W-440)/n;
+   for(let j=0;j<n;j++)slab(220+(j+.5+(R()-.5)*.45)*sp,H*lv+(R()-.5)*60,90+R()*70,18+R()*10,nA)});
+  return{surf}}},
+ pitons:{name:'Pitons',gen(R,nA,nB,nC){
+  const surf=new Float32Array(W),g=H*(.76+R()*.04);
+  for(let x=0;x<W;x++)surf[x]=g+pn(nA,x,300)*H*.12+shore(x,0,W,240);
+  fillSurf(surf);
+  const n=5+(R()*3|0),sp=(W-400)/n;
+  for(let i=0;i<n;i++){const x0=200+(i+.5+(R()-.5)*.5)*sp,w=28+R()*24,top=H*(.16+R()*.32),bot=surf[x0|0]+20;
+   for(let y=top|0;y<bot;y++){const hw=w*(.75+.5*fbm(nB,i*7.3,y/70,2))+(y<top+36?w*.6*(1-(y-top)/36):0);
+    for(let x=Math.max(0,x0-hw|0);x<Math.min(W,x0+hw);x++)if(y>=top+((x-x0)/hw)**2*12)mask[y*W+x]=1}}
+  return{surf}}},
+ caverne:{name:'Caverne',ceil:1,deep:1,gen(R,nA,nB,nC){
+  const surf=new Float32Array(W),fl=H*(.68+R()*.05),cl=H*(.2+R()*.04);
+  for(let x=0;x<W;x++)surf[x]=Math.max(H*.45,fl+pn(nA,x,280)*H*.28+shore(x,0,W,200));
+  fillSurf(surf);caves(surf,nC,.66);
+  // the rock ceiling, with stalactites hanging from it
+  for(let x=0;x<W;x++){const c=clamp(cl+pn(nB,x,240)*H*.3+Math.max(0,fbm(nC,x/26,4.4,2)-.55)*H*.6,H*.08,surf[x]-170);
+   for(let y=0;y<c;y++)mask[y*W+x]=1}
+  return{surf}}},
+ labyrinthe:{name:'Labyrinthe',deep:1,gen(R,nA,nB,nC){
+  const surf=new Float32Array(W);
+  for(let x=0;x<W;x++)surf[x]=Math.max(H*.12,H*.24+pn(nA,x,300)*H*.18+shore(x,0,W,200));
+  fillSurf(surf);
+  // worms gnawing tunnels, mostly sideways, a room where each one stops
+  const worm=(x,y,len,r)=>{let d=R()<.5?-1:1,t=(R()-.5)*.6;
+   for(let s=0;s<len;s+=5){hole(x,y,r*(.85+nB(x/60,y/60)*.35));t=(t+(R()-.5)*.35)*.96;
+    if(y<surf[x|0]+80)t=Math.abs(t)+.05;if(y>waterY-120)t=-Math.abs(t)-.05;
+    x+=Math.cos(t)*d*5;y+=Math.sin(t)*5;if(x<120||x>W-120){d=-d;x=clamp(x,120,W-120)}}
+   hole(x,y,r*1.7)};
+  const n=7+(R()*3|0);for(let k=0;k<n;k++){const x=200+R()*(W-400),s=surf[x|0];worm(x,s+120+R()*Math.max(0,waterY-260-s),700+R()*900,17+R()*6)}
+  // shafts down from the surface
+  for(let k=0;k<3;k++){let x=300+R()*(W-600);const y0=surf[x|0]-10,y1=y0+160+R()*260;for(let y=y0;y<y1;y+=4){hole(x,y,16);x+=(nB(x/40,y/40)-.5)*3}}
+  return{surf}}},
+ gruyere:{name:'Gruyère',deep:1,gen(R,nA,nB,nC){
+  const surf=new Float32Array(W),top=H*(.28+R()*.06);
+  for(let x=0;x<W;x++)surf[x]=Math.max(H*.16,top+pn(nA,x,320)*H*.22+shore(x,0,W,220));
+  fillSurf(surf);
+  const n=60+(R()*20|0);for(let k=0;k<n;k++){const x=150+R()*(W-300),s=surf[x|0],r=16+R()**1.6*58;if(s>waterY-140)continue;
+   hole(x,s+r*.3+R()*Math.max(0,waterY-100-r*1.3-s),r)}
+  return{surf}}},
+ pont:{name:'Îles et pont',gen(R,nA,nB,nC){
+  const surf=new Float32Array(W),g=280+R()*140,a=Math.round(W/2-g/2+(R()-.5)*260),b=Math.round(a+g),deck=H*(.42+R()*.1);
+  for(let x=0;x<W;x++){const l=x<a+g/2,dg=l?a-x:x-b,k=clamp((dg-50)/320,0,1);
+   surf[x]=Math.max(H*.16,deck+pn(nA,x,300)*H*.6*k*k+(l?edge(x,260)+edge(a-x,14):edge(W-x,260)+edge(x-b,14)))}
+  fillSurf(surf);caves(surf,nC,.66);
+  return{surf,clear:[a-90,b+90],bridge:[a,b,Math.ceil(deck),30+R()*25]}}}
+};
+TOPO=TOPOS.ile;
 function hitCircle(x,y,r){if(solid(x,y))return true;for(const c of CIRC)if(solid(x+c[0]*r,y+c[1]*r))return true;return false}
 function normalAt(x,y,r){let nx=0,ny=0;for(let dy=-r;dy<=r;dy+=2)for(let dx=-r;dx<=r;dx+=2)if(dx*dx+dy*dy<=r*r&&solid(x+dx,y+dy)){nx-=dx;ny-=dy}
  const l=Math.hypot(nx,ny);return l?[nx/l,ny/l]:[0,-1]}
 
-function genTerrain(sd,key){
- themeKey=key;T=THEMES[key];seed=sd;
+function genTerrain(sd,key,tk){
+ themeKey=key;T=THEMES[key];topoKey=tk;TOPO=TOPOS[tk];seed=sd;
  const R=mulberry(sd),nA=noise2(R),nB=noise2(R),nC=noise2(R);
  mask=new Uint8Array(W*H);waterY=H-70;
- const surf=new Float32Array(W),chan=R()>.35,amp=.55+R()*.35;
- for(let x=0;x<W;x++){
-  let h=H*.42+(fbm(nA,x/330,.5,4)-.5)*H*amp*1.5;
-  const d=Math.min(x,W-x);if(d<300)h+=((300-d)/300)**2*H*.8;
-  if(chan){const c=fbm(nB,x/480,3.7,2);if(c<.36)h+=((.36-c)/.36)*H*1.4}
-  surf[x]=Math.max(H*.16,h);
- }
- for(let x=0;x<W;x++){const s=surf[x];for(let y=Math.max(0,Math.ceil(s));y<H;y++){
-  let on=1;if(y-s>22&&fbm(nC,x/120,y/80,3)>.63)on=0;mask[y*W+x]=on}}
- const isl=1+(R()*3|0);
- for(let k=0;k<isl;k++){const cx=400+R()*(W-800),rx=90+R()*110,ry=34+R()*26;
-  let top=H;for(let x=cx-rx;x<cx+rx;x++)top=Math.min(top,surf[x|0]);
-  const cy=top-140-R()*120;if(cy<H*.12)continue;
-  for(let y=cy-ry|0;y<cy+ry;y++)for(let x=cx-rx|0;x<cx+rx;x++){const dx=(x-cx)/rx,dy=(y-cy)/(y<cy?ry*.45:ry);
-   if(dx*dx+dy*dy<.75+nA(x/30,y/30)*.5&&x>=0&&x<W&&y>=0)mask[y*W+x]=1}}
+ const S=TOPO.gen(R,nA,nB,nC),surf=S.surf;
  terr=document.createElement('canvas');terr.width=W*TS;terr.height=H*TS;tctx=terr.getContext('2d');
  /* The look is drawn at TS times the physics resolution. The contour comes from a blurred, bilinearly
     sampled copy of the mask, so it is smooth and still matches the collision mask within half a pixel. */
@@ -318,7 +432,7 @@ function genTerrain(sd,key){
  const rimAt=(i,y)=>{if(y<5||y>H-5)return 1;let n=0;for(let k=0;k<16;k++)n+=mask[i+RIM[k]]?(k<8?1:.6):0;return n/12.8};
  // colours at physics resolution (noise is the costly part), then sampled smoothly at display resolution
  const C=new Uint8ClampedArray(W*H*3),t0=T.top[0],t1=T.top[1],d0=T.dirt[0],d1=T.dirt[1],st=T.stone;
- for(let x=0;x<W;x++){let depth=0;const tt=5+nA(x/9,9.1)*7,sx=surf[x];
+ for(let x=0;x<W;x++){let depth=TOPO.ceil?99:0;const tt=5+nA(x/9,9.1)*7,sx=surf[x];
   for(let y=0;y<H;y++){const i=y*W+x;if(!mask[i]){depth=0;continue}depth++;let r,g,b;
    if(depth<tt){const m=nB(x/5,y/5);r=t0[0]+(t1[0]-t0[0])*m;g=t0[1]+(t1[1]-t0[1])*m;b=t0[2]+(t1[2]-t0[2])*m;
     const lo=clamp((depth-(tt-2.6))/1.2,0,1),k=1-lo*.24+(depth<1.5?.1:0);r*=k;g*=k;b*=k}
@@ -365,8 +479,12 @@ function genTerrain(sd,key){
  const tops=[];for(let x=2;x<W-2;x++)for(let y=1;y<H-80;y++)if(mask[y*W+x]&&!mask[(y-1)*W+x])tops.push([x,y]);
  if(T.tuft){tctx.lineCap='round';for(const[x,y]of tops)if(R()<.5){const hgt=2.5+R()*5,lean=R()*5-2.5;tctx.lineWidth=.9+R()*.6;tctx.strokeStyle=T.tuft[R()*2|0];tctx.beginPath();tctx.moveTo(x,y+2);tctx.quadraticCurveTo(x+lean*.2,y-hgt*.6,x+lean,y-hgt);tctx.stroke()}}
  if(T.lava){tctx.fillStyle='rgba(255,120,40,.5)';for(let k=0;k<160;k++){const x=R()*W|0,y=R()*H|0;if(mask[y*W+x]){tctx.fillRect(x,y,2+R()*10,1.5)}}}
+ if(S.bridge)bridge(...S.bridge);
+ // props on flat ground with room above them, none on the stretch the shape keeps clear
  let props=0;for(let k=0;k<400&&props<7;k++){const p=tops[R()*tops.length|0];if(!p||p[1]>waterY-120||p[1]<140)continue;
-  const flat=solid(p[0]-14,p[1]+3)&&solid(p[0]+14,p[1]+3)&&!solid(p[0]-14,p[1]-8)&&!solid(p[0]+14,p[1]-8);if(!flat)continue;stampProp(T.prop,p[0],p[1]+5,R);props++}
+  if(S.clear&&p[0]>S.clear[0]&&p[0]<S.clear[1])continue;
+  const flat=solid(p[0]-14,p[1]+3)&&solid(p[0]+14,p[1]+3)&&!solid(p[0]-14,p[1]-8)&&!solid(p[0]+14,p[1]-8);if(!flat)continue;
+  if(solid(p[0],p[1]-80)||solid(p[0],p[1]-150)||solid(p[0]-30,p[1]-110)||solid(p[0]+30,p[1]-110))continue;stampProp(T.prop,p[0],p[1]+5,R);props++}
 }
 /* ---------- images cut from the sprite sheets in assets/ and embedded by tools/sprites.py ---------- */
 const IMG={};
@@ -429,9 +547,15 @@ const sfx={boom:r=>{nz(.4+r/90,1400,60,.9);tone(110,30,.35+r/200,.7)},shot:()=>{
 /* ---------- entities ---------- */
 function mkUnit(team,name){return{team,name,x:0,y:0,vx:0,vy:0,r:8,hp:100,shown:100,face:rnd()<.5?1:-1,aim:.35,ground:false,alive:true,walking:false,walkT:0,air:0,seed:rnd()*9}}
 const aimDir=u=>[Math.cos(u.aim)*u.face,-Math.sin(u.aim)];
+/* A free spot on the ground: the highest floor of a random column, or any of its floors on maps where
+   blobs start in tunnels and under platforms. The rock a column starts in (a cave's ceiling) is skipped. */
+function floors(x,all){const f=[];let free=false;
+ for(let y=10;y<waterY-40;y+=2){const h=hitCircle(x,y,9);if(h&&free&&y>=40){f.push(y-3);if(!all)break}free=!h}
+ return f}
 function findSpot(minD,others){
- for(let k=0;k<500;k++){const x=rr(140,W-140);let y=10,hit=false;for(;y<waterY-40;y+=2)if(hitCircle(x,y,9)){hit=true;break}
-  if(!hit||y<40)continue;y-=3;if(normalAt(x,y+6,12)[1]>-.82)continue;if(others.some(o=>Math.hypot(o.x-x,o.y-y)<minD))continue;return{x,y}}
+ // on a crowded map (narrow islands), the spacing and then the flatness are relaxed little by little
+ for(const[sp,fl]of[[1,-.82],[.6,-.82],[.35,-.7],[.2,-.5]])for(let k=0;k<300;k++){const x=rr(140,W-140),f=floors(x,TOPO.deep);if(!f.length)continue;const y=f[rnd()*f.length|0];
+  if(normalAt(x,y+6,12)[1]>fl)continue;if(others.some(o=>Math.hypot(o.x-x,o.y-y)<minD*sp))continue;return{x,y}}
  return{x:rr(300,W-300),y:60}}
 function spawn(o){o.t=0;o.dead=false;objs.push(o);return o}
 function moveBody(o,rad,bounce,fric){
@@ -548,10 +672,10 @@ function endControl(){if(phase==='play'||phase==='retreat'){phase='settle';settl
 function afterFire(){fired=true;locked=true;phase='retreat';retreatT=3;calmT=0;closeWeapons()}
 function startGame(){
  audio();saveOpt();
- genTerrain(seed,themeKey);document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+ genTerrain(seed,themeKey,topoKey);document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
  const pool=[...NAMES].sort(()=>rnd()-.5);
  teams=[];units=[];objs=[];parts=[];
- opt.teams.forEach((t,i)=>{if(t.type==='off')return;const tm={idx:teams.length,name:t.name.trim()||TNAMES[i],type:t.type,color:TCOL[i],ammo:Object.fromEntries(WEAPONS.map(w=>[w.id,w.n])),ui:-1,last:'bazooka'};teams.push(tm)});
+ opt.teams.forEach((t,i)=>{if(t.type==='off')return;const tm={idx:teams.length,name:t.name.trim()||TNAMES[i],type:t.type,color:TCOL[i],ammo:Object.fromEntries(WEAPONS.map(w=>[w.id,w.id==='air'&&TOPO.ceil?0:w.n])),ui:-1,last:'bazooka'};teams.push(tm)});
  if(teams.length<2){banner('Il faut au moins deux équipes','#e8423f');return}
  const order=[];for(let k=0;k<opt.per;k++)for(const tm of teams)order.push(tm);
  for(const tm of order){const u=mkUnit(tm.idx,pool.pop()||'Blob');const s=findSpot(70,units);u.x=s.x;u.y=s.y;units.push(u)}
@@ -613,9 +737,10 @@ function flowUpdate(){
   if(sdOn&&!risen){risen=true;water0=waterY-30;if(!onScreen(cam.x,waterY,40))cam.goal={x:cam.x,y:waterY-SH/cam.z*.25}}
   if(waterY>water0){waterY=Math.max(water0,waterY-.4);if(waterY===water0)holdT=HOLD_T;return}
   // a crate comes down on its parachute: the camera follows it, then a moment to see where it landed
-  if(opt.crates&&!crated){crated=true;if(rnd()<.45&&objs.filter(o=>o.type==='crate').length<4){const x=rr(200,W-200),kind=rnd()<.35?'health':'weapon';
-   let gy=waterY;for(let y=0;y<waterY;y+=4)if(solid(x,y)){gy=y;break}
-   drop=spawn({type:'crate',phys:1,kind,loot:CRATE_LOOT[rnd()*CRATE_LOOT.length|0],x,y:Math.max(-30,gy-340),vx:0,vy:0,chute:true,fuse:0});dropT=0}}
+  if(opt.crates&&!crated){crated=true;if(rnd()<.45&&objs.filter(o=>o.type==='crate').length<4){const x=rr(200,W-200),kind=rnd()<.35?'health':'weapon',loot=CRATE_LOOT.filter(l=>!(TOPO.ceil&&l==='air'));
+   let y0=0;if(TOPO.ceil)while(y0<waterY&&solid(x,y0))y0+=4;
+   let gy=waterY;for(let y=y0;y<waterY;y+=4)if(solid(x,y)){gy=y;break}
+   drop=spawn({type:'crate',phys:1,kind,loot:loot[rnd()*loot.length|0],x,y:Math.max(TOPO.ceil?y0+14:-30,gy-340),vx:0,vy:0,chute:true,fuse:0});dropT=0}}
   if(drop){if(!drop.dead&&drop.chute&&++dropT<60*8){cam.goal={x:drop.x,y:drop.y+30};return}drop=null;holdT=HOLD_T;return}
   // a last pause on the result of the turn before the next player
   if(++endT<END_T)return;
@@ -986,7 +1111,9 @@ function drawBack(){
   // the clay relief of the terrain, softer, moving with the hill
   if(!clayPat&&IMG.clay&&IMG.clay.naturalWidth)clayPat=ctx.createPattern(IMG.clay,'repeat');
   if(clayPat){clayPat.setTransform(new DOMMatrix([1,0,0,1,-(cam.x*cam.z*p%256)+i*97,i*61]));
-   ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.7;ctx.fillStyle=clayPat;ctx.fill();ctx.restore()}})}
+   ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.7;ctx.fillStyle=clayPat;ctx.fill();ctx.restore()}});
+ // in a cave, the light outside comes in dimmed
+ if(TOPO.ceil){ctx.fillStyle=`rgba(${T.dirt[1].map(c=>c*.35|0).join(',')},.62)`;ctx.fillRect(0,0,SW,SH)}}
 let clayPat=null;
 function render(){
  camUpdate();[mouse.wx,mouse.wy]=toWorld(mouse.x,mouse.y);   // the view may have moved under a still pointer
@@ -995,6 +1122,8 @@ function render(){
  ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(SW/2-cam.x*z+sx),DPR*(SH/2-cam.y*z+sy));
  drawWater(false);
  if(terr)ctx.drawImage(terr,0,0,W,H);
+ // a cave's rock goes on above the top of the map: its top band again, mirrored band after band
+ if(terr&&TOPO.ceil){const b=150,m=3,top=cam.y-SH/2/z-20;for(let k=0;m-k*b>top;k++){ctx.save();ctx.translate(0,m-k*b);if(k%2===0)ctx.scale(1,-1);else ctx.translate(0,-b);ctx.drawImage(terr,0,m*TS,W*TS,(b+1)*TS,0,-.5,W,b+1);ctx.restore()}}
  for(const o of objs)drawObj(o);
  for(const u of units)if(u.alive)drawBlob(u,u===cur);
  if(cur&&cur.alive&&phase==='play'&&!fired||cur&&phase==='play'&&weapon==='shotgun'&&shots===1)drawAim();
@@ -1120,16 +1249,40 @@ function buildMenu(){
  seg('per',[2,3,4,5,6].map(n=>[n,n]),v=>opt.per==v,v=>opt.per=+v);
  seg('time',[[30,'30 s'],[45,'45 s'],[60,'60 s'],[90,'90 s']],v=>opt.time==v,v=>opt.time=+v);
  seg('theme',[['random','Au hasard'],...Object.entries(THEMES).map(([k,t])=>[k,t.name])],v=>opt.theme===v,v=>{opt.theme=v;newMap()});
+ if(opt.topo!=='random'&&!TOPOS[opt.topo])opt.topo='random';
+ const mp=$('#maps');mp.innerHTML=[['random','Au hasard'],...Object.entries(TOPOS).map(([k,t])=>[k,t.name])].map(([v,l])=>`<button type="button" data-v="${v}"><canvas width="${PW}" height="${PH}" aria-hidden="true"></canvas>${l}</button>`).join('');
+ mp.onclick=e=>{const b=e.target.closest('button');if(!b)return;opt.topo=b.dataset.v;saveOpt();newMap()};
  seg('flags',[['mines','Mines'],['crates','Caisses'],['sd','Mer qui monte']],v=>!!opt[v],v=>opt[v]=!opt[v]);
 }
-function newMap(){seed=rnd()*1e9|0;const key=opt.theme==='random'?Object.keys(THEMES)[rnd()*4|0]:opt.theme;genTerrain(seed,key);wind=rr(-.5,.5)}
+function newMap(){seed=rnd()*1e9|0;const key=opt.theme==='random'?Object.keys(THEMES)[rnd()*4|0]:opt.theme,tk=Object.keys(TOPOS);
+ const topo=opt.topo==='random'?tk[rnd()*tk.length|0]:opt.topo;genTerrain(seed,key,topo);wind=rr(-.5,.5);
+ $('#toponow').textContent=opt.topo==='random'?'· '+TOPOS[topo].name:'';drawMaps()}
+/* Previews of the map shapes: each shape is generated once from a fixed seed, kept at an eighth of the
+   map's size as air, soil or top layer, and painted in the colours of the current landscape. */
+const PW=W/8,PH=H/8,PV={};
+function previewOf(k){const save=mask;mask=new Uint8Array(W*H);
+ const R=mulberry(4242+k.length*7),S=TOPOS[k].gen(R,noise2(R),noise2(R),noise2(R)),s=(x,y)=>mask[(y*8+4)*W+x*8+4],c=new Uint8Array(PW*PH);
+ for(let y=0;y<PH;y++)for(let x=0;x<PW;x++)if(s(x,y))c[y*PW+x]=y>0&&!s(x,y-1)||y>1&&!s(x,y-2)?2:1;
+ mask=save;return{c,br:S.bridge}}
+function drawMaps(){
+ for(const b of $('#maps').children){const k=b.dataset.v,cv=b.firstChild,g=cv.getContext('2d');b.setAttribute('aria-pressed',opt.topo===k);
+  const sk=g.createLinearGradient(0,0,0,PH);sk.addColorStop(0,T.sky[0]);sk.addColorStop(1,T.sky[2]);g.fillStyle=sk;g.fillRect(0,0,PW,PH);
+  const p=PV[k];
+  if(p){const img=g.getImageData(0,0,PW,PH),d=img.data;
+   for(let i=0;i<PW*PH;i++){const v=p.c[i];if(!v)continue;const col=v===2?T.top[1]:T.dirt[1];d[i*4]=col[0];d[i*4+1]=col[1];d[i*4+2]=col[2];d[i*4+3]=255}
+   g.putImageData(img,0,0);
+   if(p.br){const[a,bb,y,sag]=p.br;g.strokeStyle='#8a5c32';g.lineWidth=3;g.beginPath();for(let x=a;x<=bb;x+=8){const u=(2*x-a-bb)/(bb-a);g.lineTo(x/8,(y+sag*(1-u*u))/8)}g.stroke()}}
+  else if(k==='random'){g.fillStyle='rgba(255,255,255,.92)';g.font="400 96px 'Lilita One',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText('?',PW/2,PH/2+2)}
+  g.fillStyle=T.water[0];g.fillRect(0,waterY/8,PW,PH)}}
+// one shape at a time, between frames, so the menu stays responsive
+function genPreviews(){const k=Object.keys(TOPOS).find(k=>!PV[k]);if(!k)return;PV[k]=previewOf(k);drawMaps();setTimeout(genPreviews,20)}
 $('#newmap').onclick=newMap;
 $('#start').onclick=()=>{if(opt.teams.filter(t=>t.type!=='off').length<2){banner('Il faut au moins deux équipes','#e8423f');return}startGame()};
 
 /* ---------- main loop ---------- */
 function resize(){SW=innerWidth;SH=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=SW*DPR;cv.height=SH*DPR;setZoom(defZoom())}
 addEventListener('resize',resize);resize();
-buildMenu();spritesReady.then(newMap);
+buildMenu();spritesReady.then(()=>{newMap();genPreviews()});
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(100,now-last);last=now;let n=0;
  while(acc>=1000/60&&n<5){if(phase!=='menu'&&!paused&&phase!=='over')update();else{time++;for(const p of parts)p.life--;parts=parts.filter(p=>p.life>0)}acc-=1000/60;n++}

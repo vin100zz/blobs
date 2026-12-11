@@ -13,6 +13,19 @@ Ou ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu t
 - 2 à 4 équipes de 2 à 6 blobs, chacune jouée par un humain (sur le même écran) ou par l'ordinateur (débutant ou coriace).
 - Quatre paysages tirés au hasard : Prairie, Désert, Banquise, Volcan (de la lave à la place de la mer).
 - Le terrain change à chaque partie : collines, grottes, îles flottantes, arbres. Chaque explosion le creuse.
+- Onze cartes au choix, ou tirées au hasard. Le menu montre un aperçu de chacune, aux couleurs du paysage choisi :
+  - **Île unique** : la carte classique, collines, grottes et îles flottantes.
+  - **Deux îles** : deux camps séparés par un bras de mer.
+  - **Archipel** : quatre ou cinq îlots escarpés.
+  - **Vallée** : deux hauteurs dominant un fond de vallée.
+  - **Montagne** : un grand pic au centre, souvent percé d'un tunnel.
+  - **Plateformes** : trois étages de dalles suspendues au-dessus d'une plaine.
+  - **Pitons** : de hautes colonnes de roche sur une plaine.
+  - **Caverne** : un plafond hérissé de stalactites. Pas de frappe aérienne, et les caisses tombent sous la voûte.
+  - **Labyrinthe** : un bloc creusé de galeries et de puits.
+  - **Gruyère** : un bloc criblé de trous ronds.
+  - **Îles et pont** : deux falaises reliées par un pont de planches.
+- Sur les cartes à galeries ou à étages (Plateformes, Caverne, Labyrinthe, Gruyère), les blobs peuvent démarrer à n'importe quel étage, pas seulement en surface.
 - Un tour dure 30 à 90 s ; après un tir, quelques secondes pour se mettre à l'abri. Le vent change à chaque tour.
 - Un blob blessé pendant son tour le termine. Une chute trop haute blesse, un blob qui tombe à l'eau est perdu.
 - Mines et barils explosifs dès le départ, caisses parachutées (soin ou arme) entre les tours, et en option la mer qui monte après 10 tours.
