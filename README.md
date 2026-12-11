@@ -4,7 +4,9 @@ Jeu d'artillerie au tour par tour, en 2D vue de côté. Des équipes de blobs en
 
 ## Lancer
 
-Ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu tient dans ce seul fichier. Seules les polices viennent de Google Fonts.
+**Jouer en ligne : https://vin100zz.github.io/blobs/**
+
+Ou ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu tient dans ce seul fichier. Seules les polices viennent de Google Fonts.
 
 ## Partie
 
