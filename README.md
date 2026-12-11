@@ -13,7 +13,7 @@ Ou ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu t
 - 2 à 4 équipes de 2 à 6 blobs, chacune jouée par un humain (sur le même écran) ou par l'ordinateur (débutant ou coriace).
 - Quatre paysages tirés au hasard : Prairie, Désert, Banquise, Volcan (de la lave à la place de la mer).
 - Le terrain change à chaque partie : collines, grottes, îles flottantes, arbres. Chaque explosion le creuse.
-- Onze cartes au choix, ou tirées au hasard :
+- Onze cartes au choix, ou tirées au hasard. Le menu montre un aperçu de chacune, aux couleurs du paysage choisi :
   - **Île unique** : la carte classique, collines, grottes et îles flottantes.
   - **Deux îles** : deux camps séparés par un bras de mer.
   - **Archipel** : quatre ou cinq îlots escarpés.
