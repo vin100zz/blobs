@@ -111,6 +111,21 @@ dialog.board{color:var(--ink);padding:22px;width:min(410px,94vw);margin:auto}dia
 dialog form,dialog label{display:grid;gap:8px}dialog input,dialog select{background:#271810;color:white;border:1px solid #987254;border-radius:10px;padding:8px;min-height:40px;width:100%}
 .avatar{background:none;border:0;padding:0;cursor:pointer}.avatar img{width:100%;display:block}
 #trows .trow{grid-template-columns:48px minmax(0,1fr) minmax(0,1fr)}
+.lobby{width:min(1110px,100%);display:grid;gap:18px;margin:auto}.lobby .cols{grid-template-columns:minmax(320px, .84fr) minmax(0,1.35fr)}
+#menu .board{width:100%;padding:18px;border-radius:26px;gap:12px;align-content:center}
+#menu dialog.board{width:min(92vw,730px)}#menu dialog:not([open]){display:none}
+#menu h1{font:1000 clamp(44px,6vw,78px)/1 system-ui;letter-spacing:-.07em;transform:rotate(-5deg);text-shadow:0 4px #d7820b,0 6px #9a5312,0 9px 14px #392410aa}
+#logo{height:.84em;transform:rotate(22deg);margin-left:7px}
+@media(min-width:851px){#trows .trow{grid-template-columns:64px 1fr;gap:4px}#trows .avatar{grid-row:span 2}#trows .trow input,#trows .trow select{min-height:32px;padding:3px 8px}}
+#menu h2{margin:0;font-size:26px}#preset,.pickerRow button{background:#21160f;border:2px solid #674733;border-radius:13px;font-weight:800;padding:7px}
+#trows .off{display:none}#trows .trow{grid-template-columns:58px 1fr 1fr}#trows .trow input,#trows .trow select{font-size:14px}
+#addteam{border-style:dashed;background:#39261a}.lobby .seg{margin-bottom:5px}
+#preview{position:static;width:100%;height:auto;border-radius:14px}
+.pickerRow{display:grid;align-items:center;gap:6px;grid-template-columns:78px 44px 1fr 44px 46px}
+.pickerRow button{min-height:44px}.pickerRow button:not([id]){font-size:24px;line-height:1}
+#die{height:28px;vertical-align:middle}#start{font-size:30px;padding:12px 58px;border-radius:24px}
+button:active{transform:translateY(2px) scale(.97)}button:hover{filter:brightness(1.12)}
+@media(max-width:850px){.lobby .cols{grid-template-columns:1fr}.pickerRow{grid-template-columns:60px 36px 1fr 36px 38px;font-size:13px}#start{padding:10px 24px}#menu .board{padding:12px}}
 </style>
 </head>
 <body>
@@ -141,30 +156,28 @@ dialog form,dialog label{display:grid;gap:8px}dialog input,dialog select{backgro
 <label>Noms des blobs, séparés par des virgules<input maxlength="110" name="names" placeholder="Bidule, Pogo, Mochi"></label>
 <div class="foot"><button class="btn" value="cancel">Annuler</button><button class="btn go" value="ok">Valider</button></div></form></dialog>
 <div id="menu" class="veil">
-  <div class="board">
-    <div>
-      <h1>Blobs</h1>
-    </div>
-    <div class="cols">
-      <div>
-        <p class="lbl">Équipes</p>
-        <div id="trows"></div>
-        <p class="lbl" style="margin-top:12px">Blobs par équipe</p>
-        <div class="seg" data-o="per"></div>
-        <p class="lbl">Durée d'un tour</p>
-        <div class="seg" data-o="time"></div>
-        <p class="lbl">Options</p>
-        <div class="seg" data-o="flags"></div>
-      </div>
-      <div>
-        <p class="lbl">Paysage <span id="worldnow"></span></p>
-        <div class="seg" data-o="theme"></div>
-        <p class="lbl" id="mapslbl">Carte <span id="toponow"></span></p>
-        <div id="maps" role="group" aria-labelledby="mapslbl"></div>
-      </div>
-    </div>
-    <details>
-      <summary>Commandes</summary>
+  <main class="lobby">
+   <header class="foot"><h1>Blobs<img id="logo" alt=""></h1>
+   <div><button id="music" class="btn" aria-label="Son">♫</button> <button id="help" class="btn" aria-label="Commandes">?</button></div></header>
+   <div class="cols">
+    <section class="board">
+     <div class="foot"><h2>Équipes</h2><select id="preset" aria-label="Appliquer une configuration"><option value="">Modes de jeu</option><option>Partie rapide</option><option>Classique</option><option>Grande bataille</option><option>Chaos</option><option>Entraînement</option></select></div>
+     <div id="trows"></div>
+     <button id="addteam" class="btn">＋ Ajouter une équipe</button>
+     <div><p class="lbl">Blobs par équipe</p><div class="seg" data-o="per"></div>
+     <p class="lbl">Durée du tour</p><div class="seg" data-o="time"></div></div>
+     <details><summary>Options avancées</summary><div class="seg" data-o="flags"></div></details>
+    </section>
+    <section class="board">
+     <canvas id="preview" width="1280" height="600" aria-label="Aperçu du terrain"></canvas>
+     <div class="pickerRow" id="worldRow"><b>Paysage</b><button data-step="-1" aria-label="Paysage précédent">‹</button><button data-grid="theme" id="worldnow"></button><button data-step="1" aria-label="Paysage suivant">›</button><button data-grid="theme" aria-label="Tous les paysages">▦</button></div>
+     <div class="pickerRow"><b>Carte</b><button data-step="-1" aria-label="Carte précédente">‹</button><button data-grid="maps" id="toponow"></button><button data-step="1" aria-label="Carte suivante">›</button><button data-grid="maps" aria-label="Toutes les cartes">▦</button></div>
+    </section>
+   </div>
+   <div class="foot"><button id="newmap" class="btn"><img id="die" alt=""> Nouveau relief</button><button id="start" class="btn go">▶ Jouer</button></div>
+  </main>
+  <dialog class="board" id="picker"><div class="foot"><h2 id="pickTitle"></h2><button class="btn" aria-label="Fermer">×</button></div><div class="seg" data-o="theme"></div><div id="maps" role="group" aria-labelledby="pickTitle"></div></dialog>
+  <dialog class="board" id="helpBox"><form method="dialog"><div class="foot"><h2>Commandes</h2><button class="btn">Fermer</button></div>
       <div class="keys">
         <span><kbd>←</kbd> <kbd>→</kbd></span><span>Marcher</span>
         <span><kbd>Entrée</kbd></span><span>Sauter en avant</span>
@@ -179,14 +192,8 @@ dialog form,dialog label{display:grid;gap:8px}dialog input,dialog select{backgro
         <span>Molette, <kbd>+</kbd> <kbd>−</kbd>, pincer</span><span>Zoomer (la molette zoome sous le curseur)</span>
         <span><kbd>Échap</kbd> · <kbd>M</kbd></span><span>Pause · son</span>
       </div>
-    </details>
-    <div class="foot">
-      <button class="btn" id="newmap">Nouvelle carte</button>
-      <button class="btn go" id="start">À l'assaut !</button>
-    </div>
-  </div>
+  </form></dialog>
 </div>
-
 <div id="pause" class="veil" hidden>
   <div class="board">
     <h2>Pause</h2>
@@ -1025,7 +1032,7 @@ function startGame(){
  const order=[];for(let k=0;k<opt.per;k++)for(const tm of teams)order.push(tm);
  for(const tm of order){const u=mkUnit(tm.idx,tm.names[tm.count++]||pool.pop()||'Blob');const s=findSpot(70,units);u.x=s.x;u.y=s.y;units.push(u)}
  const taken=[...units];
- if(opt.mines)for(let k=0;k<8;k++){const s=findSpot(90,taken);taken.push(s);spawn({type:'mine',phys:1,x:s.x,y:s.y,vx:0,vy:0,arm:0,trig:0})}
+ if(opt.mines)for(let k=0;k<(opt.chaos?14:8);k++){const s=findSpot(90,taken);taken.push(s);spawn({type:'mine',phys:1,x:s.x,y:s.y,vx:0,vy:0,arm:0,trig:0})}
  for(let k=0;k<4;k++){const s=findSpot(80,taken);taken.push(s);spawn({type:'barrel',phys:1,x:s.x,y:s.y-2,vx:0,vy:0,fuse:0})}
  turnNo=0;teamIdx=-1;sdOn=false;water0=waterY;paused=false;
  $('#menu').hidden=true;$('#over').hidden=true;$('#hud').hidden=false;$('#touch').classList.add('show');
@@ -1041,7 +1048,7 @@ function nextTurn(){
  weapon=tm.ammo[tm.last]>0?tm.last:'bazooka';
  fuse=3;power=0;charging=false;fired=false;locked=false;shots=2;burst=0;target=null;moved=false;
  wind=clamp((rnd()*2-1)*(rnd()<.2?.25:1),-1,1);
- turnT=opt.time;retreatT=0;phase='play';cam.goal={x:cur.x,y:cur.y-60};risen=false;crated=false;
+ turnT=opt.time||Infinity;retreatT=0;phase='play';cam.goal={x:cur.x,y:cur.y-60};risen=false;crated=false;
  banner(`${cur.name} · ${tm.name}`,tm.color);sfx.turn();aiStart();
 }
 function calm(){if(burst>0)return false;for(const u of units)if(u.alive&&!u.ground)return false;for(const o of objs)if(objActive(o))return false;return true}
@@ -1077,7 +1084,7 @@ function flowUpdate(){
   if(holdT>0){holdT--;return}
   const ta=teamsAlive();
   if(ta.length<=1){gameOver(ta[0]);return}
-  if(!sdOn&&opt.sd&&turnNo>=teams.length*10){sdOn=true;banner('La mer monte !','#3d9fd6')}
+  if(!sdOn&&opt.sd&&turnNo>=teams.length*(opt.chaos?4:10)){sdOn=true;banner('La mer monte !','#3d9fd6')}
   // the sea rises during the pause between turns, slowly, in view
   if(sdOn&&!risen){risen=true;water0=waterY-30;if(!onScreen(cam.x,waterY,40))cam.goal={x:cam.x,y:waterY-SH/cam.z*.25}}
   if(waterY>water0){waterY=Math.max(water0,waterY-.4);if(waterY===water0)holdT=HOLD_T;return}
@@ -1249,7 +1256,7 @@ function update(){
   betweenShots();
   if(teams[cur.team].type==='human')humanControl();else aiUpdate();
   if(burst>0){burst--;if(burst%4===0){const[dx,dy]=aimDir(cur),a=Math.atan2(dy,dx)+rr(-.07,.07);sfx.pop();hitscan(cur,Math.cos(a),Math.sin(a),5,1.2,700,6)}if(burst===0&&phase==='play')afterFire()}
-  if(phase==='play'){if(!between)turnT-=1/60;if(turnT<=0){turnT=0;endControl()}}else if(phase==='retreat'){retreatT-=1/60;calmT=calm()&&!cur.walking?calmT+1:0;if(retreatT<=0||calmT>12)endControl()}}
+  if(phase==='play'){if(!between&&opt.time)turnT-=1/60;if(turnT<=0){turnT=0;endControl()}}else if(phase==='retreat'){retreatT-=1/60;calmT=calm()&&!cur.walking?calmT+1:0;if(retreatT<=0||calmT>12)endControl()}}
  for(const u of units)updUnit(u);
  for(let i=0;i<objs.length;i++)updObj(objs[i]);objs=objs.filter(o=>!o.dead);
  for(const p of parts){p.life--;p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;if(p.k==='smoke'){p.vx+=wind*.008;p.vx*=.98;p.vy*=.98}if(p.k==='fire'){p.vx*=.9;p.vy=p.vy*.9-.05}}
@@ -1570,7 +1577,7 @@ function buildTeamBars(){$('#teams').innerHTML=teams.map(t=>`<div class="tb"><sp
 function hud(){
  if($('#hud').hidden)return;
  const ck=$('#clock');ck.className='board'+(phase==='retreat'?' ret':phase==='play'&&turnT<=5?' urg':'');
- ck.textContent=phase==='play'?Math.ceil(turnT):phase==='retreat'?Math.ceil(retreatT):'·';
+ ck.textContent=phase==='play'?(opt.time?Math.ceil(turnT):'∞'):phase==='retreat'?Math.ceil(retreatT):'·';
  [...$('#teams').children].forEach((el,i)=>{const t=teams[i],s=units.filter(u=>u.team===t.idx).reduce((a,u)=>a+Math.max(0,u.shown),0);
   el.lastChild.firstChild.style.width=Math.min(100,s/t.max*100)+'%';el.className='tb'+(t.idx===teamIdx?' on':'')+(s<=0?' out':'')});
  const L=$('#wl'),R=$('#wr');L.style.width=(wind<0?-wind*50:0)+'%';R.style.width=(wind>0?wind*50:0)+'%';L.className=wind<0?'mv':'';R.className=wind>0?'mv':'';
@@ -1648,27 +1655,74 @@ $('#tomenu').onclick=toMenu;
 function toMenu(){phase='menu';cur=null;teams=[];units=[];objs=[];parts=[];$('#over').hidden=true;$('#hud').hidden=true;$('#touch').classList.remove('show');closeWeapons();$('#menu').hidden=false;newMap()}
 
 /* ---------- menu ---------- */
+const presets={
+ 'Partie rapide':[2,3,30],Classique:[2,4,45],'Grande bataille':[4,5,60],Chaos:[4,4,30],Entraînement:[2,2,0]
+};
+function preset(mode){
+ $('#preset').value='';
+ if(!presets[mode])return;
+ const [n,per,duration]=presets[mode],train=!duration;
+ Object.assign(opt,{per,time:duration,mines:!train,crates:!train,sd:!train,chaos:mode==='Chaos'});
+ opt.teams.forEach((t,i)=>t.type=i>=n?'off':i===0||train?'human':'hard');
+ buildMenu();saveOpt()
+}
+function selectWorld(step){
+ const list=landscapes,i=list.indexOf(themeKey);
+ opt.theme=list[(i+step+list.length)%list.length];saveOpt();buildMenu();newMap(true)
+}
+function selectShape(step){
+ const list=Object.keys(TOPOS),i=list.indexOf(topoKey);
+ opt.topo=list[(i+step+list.length)%list.length];saveOpt();newMap()
+}
+function preview(){
+ if(!terr)return;
+ const c=$('#preview'),g=c.getContext('2d'),im=IMG[themeKey];
+ if(im?.naturalWidth)g.drawImage(im,0,0,c.width,c.height);
+ g.drawImage(terr,0,0,c.width,c.height);
+ g.fillStyle=T.water[0];g.fillRect(0,waterY/2,c.width,40);
+ $('#worldnow').textContent=(opt.theme==='random'?'⚄  ':'')+T.name;
+ $('#toponow').textContent=(opt.topo==='random'?'⚄  ':'')+TOPOS[topoKey].name;
+}
+function bindPicker(){
+ for(const b of document.querySelectorAll('.seg[data-o=theme] button')){
+  const img=IMG[b.dataset.v];
+  if(img)b.style.backgroundImage='linear-gradient(#130b1244,#130b12be),url('+img.src+')';
+ }
+ $('#addteam').hidden=!opt.teams.some(t=>t.type==='off');
+ $('#addteam').onclick=()=>{opt.teams.find(t=>t.type==='off').type='human';saveOpt();buildMenu()};
+ $('#preset').onchange=e=>preset(e.target.value);
+ for(const b of document.querySelectorAll('[data-step]'))b.onclick=()=> (b.closest('#worldRow')?selectWorld:selectShape)(+b.dataset.step);
+ for(const b of document.querySelectorAll('[data-grid]'))b.onclick=()=>{
+  const id=b.dataset.grid,box=$('#picker');
+  $('#maps').hidden=id!=='maps';$('.seg[data-o=theme]').hidden=id==='maps';
+  $('#pickTitle').textContent=id==='maps'?'Carte':'Paysage';box.showModal();
+ };
+ $('#picker').onclick=e=>{if(e.target.closest('button'))$('#picker').close()};
+ $('#help').onclick=()=>$('#helpBox').showModal();
+ $('#music').onclick=toggleMute;
+ $('#logo').src=SPRITES.face0;$('#die').src=SPRITES.dice;
+ drawMaps();preview()
+}
 function buildMenu(){
  $('#trows').innerHTML=opt.teams.map((t,i)=>`<div class="trow${t.type==='off'?' off':''}" style="--c:${TCOL[i]}"><button class="avatar" aria-label="Personnaliser l’équipe ${i+1}"><img alt="" src="${portrait(t)}"></button><input maxlength="22" aria-label="Nom de l'équipe ${i+1}"><select aria-label="Contrôle de l'équipe ${i+1}">
   <option value="human">Humain</option><option value="hard">Ordinateur coriace</option><option value="easy">Ordinateur débutant</option><option value="off">Absente</option></select></div>`).join('');
  [...$('#trows').children].forEach((row,i)=>{const inp=row.querySelector('input'),sel=row.querySelector('select');inp.value=opt.teams[i].name;sel.value=opt.teams[i].type;
-  row.querySelector(".avatar").onclick=()=>customize(i);inp.oninput=()=>{opt.teams[i].name=inp.value;saveOpt()};sel.onchange=()=>{opt.teams[i].type=sel.value;row.classList.toggle('off',sel.value==='off');saveOpt()}});
+  row.querySelector(".avatar").onclick=()=>customize(i);inp.oninput=()=>{opt.teams[i].name=inp.value;saveOpt()};sel.onchange=()=>{opt.teams[i].type=sel.value;saveOpt();buildMenu()}});
  const seg=(o,items,get,set)=>{const el=$(`.seg[data-o=${o}]`);el.innerHTML=items.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('');
   const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',get(b.dataset.v)));
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);sync();saveOpt()};sync()};
  seg('per',[2,3,4,5,6].map(n=>[n,n]),v=>opt.per==v,v=>opt.per=+v);
- seg('time',[[30,'30 s'],[45,'45 s'],[60,'60 s'],[90,'90 s']],v=>opt.time==v,v=>opt.time=+v);
+ seg('time',[[30,'30 s'],[45,'45 s'],[60,'60 s'],[90,'90 s'],[0,'∞']],v=>opt.time==v,v=>opt.time=+v);
  if(opt.theme!=='random'&&!landscapes.includes(opt.theme))opt.theme='random';
- seg('theme',[['random','Au hasard'],...Object.entries(THEMES).map(([k,t])=>[k,t.name])],v=>opt.theme===v,v=>{opt.theme=v;newMap()});
+ seg('theme',[['random','Au hasard'],...Object.entries(THEMES).map(([k,t])=>[k,t.name])],v=>opt.theme===v,v=>{opt.theme=v;newMap(true)});
  if(opt.topo!=='random'&&!TOPOS[opt.topo])opt.topo='random';
  const mp=$('#maps');mp.innerHTML=[['random','Au hasard'],...Object.entries(TOPOS).map(([k,t])=>[k,t.name])].map(([v,l])=>`<button type="button" data-v="${v}"><canvas width="${PW}" height="${PH}" aria-hidden="true"></canvas>${l}</button>`).join('');
  mp.onclick=e=>{const b=e.target.closest('button');if(!b)return;opt.topo=b.dataset.v;saveOpt();newMap()};
- seg('flags',[['mines','Mines'],['crates','Caisses'],['sd','Mer qui monte']],v=>!!opt[v],v=>opt[v]=!opt[v]);
+ seg('flags',[['mines','Mines'],['crates','Caisses'],['sd','Mer qui monte'],['chaos','Chaos']],v=>!!opt[v],v=>opt[v]=!opt[v]);bindPicker();
 }
-function newMap(){seed=rnd()*1e9|0;const key=opt.theme==='random'?landscapes[rnd()*landscapes.length|0]:opt.theme,tk=Object.keys(TOPOS);
- const topo=opt.topo==='random'?tk[rnd()*tk.length|0]:opt.topo;genTerrain(seed,key,topo);wind=rr(-.5,.5);
- $('#worldnow').textContent=opt.theme==='random'?'· '+T.name:'';
- $('#toponow').textContent=opt.topo==='random'?'· '+TOPOS[topo].name:'';drawMaps()}
+function newMap(same=false){if(!same)seed=rnd()*1e9|0;const key=opt.theme==='random'?landscapes[rnd()*landscapes.length|0]:opt.theme,tk=Object.keys(TOPOS);
+ const topo=same?topoKey:opt.topo==='random'?tk[rnd()*tk.length|0]:opt.topo;genTerrain(seed,key,topo);wind=rr(-.5,.5);
+ preview();drawMaps()}
 /* Previews of the map shapes: each shape is generated once from a fixed seed, kept at an eighth of the
    map's size as air, soil or top layer, and painted in the colours of the current landscape. */
 const PW=W/8,PH=H/8,PV={};
@@ -1691,19 +1745,14 @@ function drawMaps(){
   g.fillStyle=T.water[0];g.fillRect(0,waterY/8,PW,PH)}}
 // one shape at a time, between frames, so the menu stays responsive
 function genPreviews(){const k=Object.keys(TOPOS).find(k=>!PV[k]);if(!k)return;PV[k]=previewOf(k);drawMaps();setTimeout(genPreviews,20)}
-$('#newmap').onclick=newMap;
+$('#newmap').onclick=()=>newMap();
 $('#start').onclick=()=>{if(opt.teams.filter(t=>t.type!=='off').length<2){banner('Il faut au moins deux équipes','#e8423f');return}startGame()};
 
 /* ---------- main loop ---------- */
 function resize(){SW=innerWidth;SH=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=SW*DPR;cv.height=SH*DPR;setZoom(defZoom())}
 addEventListener('resize',resize);resize();
 $('#start').disabled=true;
-buildMenu();spritesReady.then(()=>{
- for(const b of document.querySelectorAll('.seg[data-o=theme] button')){
-  const img=IMG[b.dataset.v];
-  if(img)b.style.backgroundImage='linear-gradient(#130b1244,#130b12be),url('+img.src+')';
- }
- newMap();genPreviews();$('#start').disabled=false;
+buildMenu();spritesReady.then(()=>{ newMap();genPreviews();$('#start').disabled=false;
 });
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(100,now-last);last=now;let n=0;
