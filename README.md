@@ -12,7 +12,10 @@ Ou ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu t
 
 Le bouton **?** du menu donne accès aux commandes et au tutoriel interactif. Celui-ci utilise une partie d'entraînement séparée. Revenir au menu restaure les réglages précédents.
 
-- Cliquer sur un portrait pour choisir une couleur, un accessoire, une humeur et les noms des blobs. Les quatre accessoires principaux sont dessinés en jeu, les seize autres utilisent les pictogrammes disponibles sur l'appareil.
+- Cliquer sur un portrait pour choisir une couleur, un accessoire, une humeur et les noms des blobs. Les quatre accessoires principaux sont dessinés en jeu. Seize autres viennent de la planche en pâte à modeler `assets/hats.png`.
+- **Favoris et codes** permet de conserver un terrain, d’en partager le code ou de retrouver les dix dernières parties terminées. Le code reproduit le paysage et le relief initial. Les positions des équipes sont tirées à chaque partie.
+- La roue dentée ouvre les réglages de vitesse de l’IA, de transitions, de taille de l’interface, de couleurs, de météo et de pause automatique. Elle permet aussi de réattribuer les touches principales et de passer en plein écran.
+- Le navigateur conserve une partie en cours si le stockage local IndexedDB est disponible. La sauvegarde se fait au changement de tour, en pause et régulièrement en jeu. Attendre la confirmation dans le menu Pause avant de fermer la page. Pendant un effondrement, la reprise utilise le dernier terrain stable enregistré. **Quitter** abandonne la partie et efface sa sauvegarde. Le tutoriel garde la sauvegarde intacte.
 - Choisir un mode puis modifier ses réglages à volonté. **Partie rapide** lance un duel à trois blobs par équipe, **Classique** un duel à quatre, **Grande bataille** quatre équipes de cinq. **Chaos** accélère la montée des eaux et augmente le nombre de mines. **Entraînement** donne le contrôle des deux équipes aux joueurs locaux, sans limite de temps.
 - Les flèches parcourent les paysages et les cartes. Cliquer sur leur nom ouvre la grille complète. L'aperçu montre le terrain généré pour la prochaine partie. Changer uniquement le paysage conserve le relief. Le dé permet de relancer la génération.
 - Les préférences sont enregistrées localement si le navigateur le permet. Les sons sont synthétisés avec Web Audio après une première interaction. La musique du menu, les voix, les effets et l'ambiance se règlent séparément.
@@ -20,9 +23,12 @@ Le bouton **?** du menu donne accès aux commandes et au tutoriel interactif. Ce
 ## Partie
 
 - 2 à 4 équipes de 2 à 6 blobs, chacune jouée par un humain (sur le même écran) ou par l'ordinateur (débutant ou coriace).
-- Quinze paysages au choix ou tirés au hasard. Prairie, Désert, Banquise et Volcan sont rejoints par Jungle, Mars, Forêt magique, Pâtisserie, Île pirate, Halloween, Royaume, Fonds marins, Préhistoire, Chambre et Céleste. Chaque paysage fonctionne avec les onze cartes. La gravité et les règles de chute restent identiques.
+- Quinze paysages au choix ou tirés au hasard. Prairie, Désert, Banquise et Volcan sont rejoints par Jungle, Mars, Forêt magique, Pâtisserie, Île pirate, Halloween, Royaume, Fonds marins, Préhistoire, Chambre et Céleste. Les variations de météo sont visuelles. Le vent conserve son effet habituel.
+- Dans **Options avancées**, deux règles indépendantes sont désactivées par défaut.
+  - **Physique du paysage** ajoute la glisse sur la banquise, la pesanteur réduite sur Mars, le sable friable du désert, les lianes de la jungle (sauter à proximité puis sauter pour lâcher), le glaçage rebondissant et le caramel collant en pâtisserie, la flottabilité et les courants sous la mer, les courants ascendants dans le ciel et les pavés mobiles sur les plateformes fines de la chambre. Les autres paysages gardent la physique classique.
+  - **Effondrements** fait tomber verticalement les fragments privés de leur support. Les îles déjà suspendues possèdent un point d’ancrage à la création de la carte.
 - Le terrain change à chaque partie : collines, grottes, îles flottantes, arbres. Chaque explosion le creuse.
-- Onze cartes au choix, ou tirées au hasard. Le menu montre un aperçu de chacune, aux couleurs du paysage choisi :
+- Les 23 cartes et les 15 paysages donnent 345 combinaisons avant variation du relief. Le menu montre un aperçu de chacune. Les douze nouvelles cartes sont Donut, Escaliers, Château, Volcan, Champignons, Serpent, Squelette, Spirale, Nuages, Sablier, Ruines et Falaise. Les onze cartes d’origine restent disponibles.
   - **Île unique** : la carte classique, collines, grottes et îles flottantes.
   - **Deux îles** : deux camps séparés par un bras de mer.
   - **Archipel** : quatre ou cinq îlots escarpés.
@@ -49,6 +55,8 @@ Bazooka (dévié par le vent), missile guidé, grenade (mèche de 1 à 5 s), gre
 | Touche | Action |
 |---|---|
 | ← → | Marcher |
+| Maj maintenue ou bouton ☷ | Consulter le classement, les PV et les statistiques en suspendant la partie |
+| Espace pendant le tour de l’IA | Maintenir pour accélérer temporairement à ×4 |
 | Entrée | Sauter en avant |
 | Retour arrière | Salto arrière |
 | ↑ ↓ | Viser (tourner la poutre) |

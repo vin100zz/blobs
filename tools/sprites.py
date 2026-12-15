@@ -23,6 +23,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # sheet -> (columns, rows, names of the cells row by row, largest side in pixels)
 SHEETS = {
+    'assets/hats.png': (4, 4, [(f'hat{i}', 112) for i in range(4, 20)]),
     'assets/interface.png': (4, 4, [
         (name, 196 if i < 4 else 144) for i, name in enumerate(
             'face0 face1 face2 face3 parcel kit canopy memorial gateway timer cup dice sock watch lens sound'.split())
