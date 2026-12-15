@@ -146,6 +146,11 @@ button:active{transform:translateY(2px) scale(.97)}button:hover{filter:brightnes
 #wtip{min-height:40px;font-size:14px;color:#ffdd91}
 .wt[aria-disabled=true]{opacity:.48}.wt .ic{width:48px;height:48px}
 #hint{white-space:normal;width:max-content;max-width:94vw;text-align:center}
+.ic-skip{position:relative;animation:flipGlass 4s infinite}
+.ic-skip::after{content:'';position:absolute;left:48%;top:46%;width:4%;height:21%;background:repeating-linear-gradient(#edab27 0 2px,transparent 2px 3px);animation:sand .3s linear infinite}
+@keyframes flipGlass{0%,85%{rotate:0deg}100%{rotate:180deg}}
+@keyframes sand{to{background-position-y:6px}}
+button{transition:filter .15s,transform .12s}
 </style>
 </head>
 <body>
@@ -454,7 +459,7 @@ const WEAPONS=[
 const WBY=Object.fromEntries(WEAPONS.map(w=>[w.id,w]));
 const CRATE_LOOT=['homing','cluster','cluster','uzi','bat','dynamite','dynamite','mine','air','teleport','girder'];
 // the weapons' icons are their clay pictures: one CSS class each, so the panel's markup stays small
-const ICON_PIC={bazooka:'bazooka',homing:'homing',grenade:'grenade',cluster:'cluster',shotgun:'shotgun',uzi:'uzi',bat:'bat',dynamite:'dynamite',mine:'mine',air:'plane',teleport:'portal',girder:'girder',skip:'hourglass'};
+const ICON_PIC={bazooka:'bazooka',homing:'homing',grenade:'grenade',cluster:'cluster',shotgun:'shotgun',uzi:'uzi',bat:'bat',dynamite:'dynamite',mine:'mine',air:'plane',teleport:'gateway',girder:'girder',skip:'timer'};
 document.head.insertAdjacentHTML('beforeend','<style>'+Object.entries(ICON_PIC).map(([id,k])=>`.ic-${id}{background-image:url(${SPRITES[k]})}`).join('')+'</style>');
 const icon=id=>`<i class="ic ic-${id}" aria-hidden="true"></i>`;
 
@@ -948,12 +953,18 @@ function rayStep(o,rad,ignore,age){
 function P(p){if(parts.length<700)parts.push({life:30,max:30,vx:0,vy:0,s:3,g:0,v:rnd()*6|0,ro:rnd()*7,...p,max:p.life||30})}
 function floatText(x,y,text,color){P({k:'text',x,y,vy:-.55,life:90,text,c:color})}
 function smoke(x,y,n=1,s=5){for(let i=0;i<n;i++)P({k:'smoke',x:x+rr(-3,3),y:y+rr(-3,3),vx:rr(-.3,.3),vy:rr(-.6,-.1),life:rr(40,80),s,c:T.lava?'#3c2824':'#c8c8c8'})}
-function splashAt(x,n=14){sfx.splash();for(let i=0;i<n;i++)P({k:'drop',x:x+rr(-8,8),y:waterY,vx:rr(-2,2),vy:rr(-5,-1.5),g:.2,life:45,s:rr(2,4),c:T.water[0]})}
+function splashAt(x,n=14){sfx.splash();
+ for(let j=0;j<3;j++)P({k:'ring',x,y:waterY,life:38+j*12,s:35+j*9});
+ n=Math.ceil(n*1.35);for(let i=0;i<n;i++)P({k:'drop',x:x+rr(-8,8),y:waterY,vx:rr(-2,2),vy:rr(-5,-1.5),g:.2,life:45,s:rr(2,4),c:T.water[0]})}
 
 /* ---------- explosions & damage ---------- */
 function damage(u,d){if(!u.alive||d<=0)return;u.hp-=d;u.hurt=50;floatText(u.x,u.y-28,'-'+d,teams[u.team].color);sfx.hurt();
  if(u===cur&&(phase==='play'||phase==='retreat'))endControl()}
 function explode(x,y,r,dmg){
+ if(T.tuft)for(let j=0;j<12;j++){
+  const px=x+rr(-r,r),py=y+rr(-r,r);
+  if(solid(px,py)&&!solid(px,py-16))P({k:'leaf',x:px,y:py,vx:rr(-1,1),vy:-1,g:.024,life:95})
+ }
  carve(x,y,r);sfx.boom(r);shake=Math.min(22,shake+r/4);
  P({k:'flash',x,y,life:12,s:r*1.25});
  for(let i=0;i<10+r/3;i++){const a=rnd()*7,v=rnd()*r/14;P({k:'fire',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,life:rr(18,34),s:rr(4,8+r/10)})}
@@ -1013,7 +1024,9 @@ function objActive(o){if(o.dead||o.type==='crate')return false;if(o.type==='grav
 function walk(u,dir){
  u.face=dir;if(!u.ground)return false;const nx=u.x+dir*1.05;
  for(let up=0;up<=5;up++)if(!hitCircle(nx,u.y-up,u.r)){u.x=nx;u.y-=up;for(let d=0;d<5&&!hitCircle(u.x,u.y+1,u.r);d++)u.y+=1;
-  u.walkT++;if(u.walkT%14===0)sfx.step();return true}
+  u.walkT++;if(u.walkT%14===0){
+   sfx.step();if(['ice','sand'].includes(T.material))P({k:'print',x:u.x,y:u.y+9,life:300})
+  }return true}
  return false}
 function jump(u,back){if(!u.ground)return;u.ground=false;u.air=0;u.vx=back?-u.face*1.3:u.face*2.5;u.vy=back?-6.6:-4.6;u.flip=back?1:0;sfx.jump();moved=true}
 function updUnit(u){
@@ -1026,7 +1039,10 @@ function updUnit(u){
    else if(u.air>240&&Math.hypot(u.vx,u.vy)<1){u.ground=true;u.vx=u.vy=0}}
   if(!u.ground){const d=Math.hypot(u.x-(u.lx??u.x),u.y-(u.ly??u.y));u.still=d<.15?(u.still||0)+1:0;u.lx=u.x;u.ly=u.y;
    if(u.still>24){u.ground=true;u.vx=u.vy=0;u.still=0;u.flip=0}}
-  if(u.ground&&u.air>5)u.landed=time;if(u.x<-60||u.x>W+60)u.vx*=.99}
+  if(u.ground&&u.air>5){
+   u.landed=time;
+   for(let j=0;j<5;j++)P({k:'smoke',x:u.x,y:u.y+7,vx:rr(-.9,.9),vy:-.28,life:17,s:3,c:T.crumbs[0]})
+  }if(u.x<-60||u.x>W+60)u.vx*=.99}
  if(u.y>waterY+4){u.alive=false;u.hp=0;splashAt(u.x,22);floatText(u.x,waterY-30,'Glouglou !','#fff');
   if(phase!=='play'){cam.goal={x:u.x,y:waterY-60};holdT=Math.max(holdT,HOLD_T)}for(let i=0;i<10;i++)P({k:'bubble',x:u.x+rr(-6,6),y:waterY+rr(0,20),vy:-rr(.3,.8),life:rr(30,70),s:rr(1.5,3.5)});
   if(u===cur&&(phase==='play'||phase==='retreat'))endControl()}
@@ -1402,7 +1418,7 @@ function drawBlob(u,cur_){
  sx+=bounce*.27;sy-=bounce*.27;
  if(!u.ground&&u.air<4){sx=1.2;sy=.8}
  ctx.translate(0,FOOT);ctx.scale(u.face*sx,sy);ctx.translate(0,-FOOT);
- ctx.fillStyle='rgba(20,10,6,.25)';ctx.beginPath();ctx.ellipse(0,FOOT,9,1.6,0,0,7);ctx.fill();
+ if(u.ground){ctx.fillStyle='rgba(20,10,6,.25)';ctx.beginPath();ctx.ellipse(0,FOOT,9,1.6,0,0,7);ctx.fill()}
  const aiming=cur_&&WBY[weapon].aim&&phase==='play'&&u.ground;
  ctx.drawImage(blobSprite(P.base,!aiming),(SBX-BX)*BS,(SBY-BY)*BS+FOOT,SBW*BS,SBH*BS);
  // face, in the body's own coordinates
@@ -1469,10 +1485,10 @@ function drawObj(o){
    ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(0,-2.6);ctx.lineTo(3.1,1.4);ctx.lineTo(-3.1,1.4);ctx.closePath();ctx.fill();inked(.7);
    ctx.fillStyle=INK;ctx.fillRect(-.35,-1.3,.7,1.5);ctx.fillRect(-.35,.5,.7,.55);break;
   case'crate':
-   if(o.chute){ctx.save();ctx.rotate(Math.sin(time*.05+o.x)*.08);drawSprite('chute',0,-9,46);ctx.restore()}   // its cords meet on the lid
-   if(o.kind==='health')drawSprite('health',0,10.6,21);else drawSprite('crate',0,10.6,21);
+   if(o.chute){ctx.save();ctx.rotate(Math.sin(time*.05+o.x)*.08);drawSprite('canopy',0,-9,46);ctx.restore()}   // its cords meet on the lid
+   if(o.kind==='health')drawSprite('kit',0,10.6,21);else drawSprite('parcel',0,10.6,21);
    break;
-  case'grave':{const tc=teams[o.team].color;drawSprite('grave',0,7.8,19);
+  case'grave':{const tc=teams[o.team].color;drawSprite('memorial',0,7.8,19);
    ctx.fillStyle=rad(-.8,-2.8,4,[mixHexLite(tc),tc]);ctx.beginPath();ctx.moveTo(-3,1.6);ctx.quadraticCurveTo(-3.2,-4,0,-4);ctx.quadraticCurveTo(3.2,-4,3,1.6);ctx.closePath();ctx.fill();inked(.5);
    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-1,-1.8,.8,0,7);ctx.arc(1.1,-1.8,.8,0,7);ctx.fill();break}
   case'plane':ctx.scale(o.dir,1);{const i=IMG.plane;if(!i||!i.naturalWidth)break;const w=76,h=w*i.naturalHeight/i.naturalWidth;
@@ -1487,7 +1503,11 @@ const clayPiece=(k,col)=>IMG[k]&&IMG[k].naturalWidth?clayTint(k,col):null;
 function piece(im,x,y,w,ro){if(!im)return;const h=w*im.height/im.width;ctx.save();ctx.translate(x,y);ctx.rotate(ro);ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore()}
 function drawParts(){
  for(const p of parts){const a=p.life/p.max;
-  if(p.k==='smoke'){const r=p.s*(1.8-a);   // a puff of white clay in the smoke colour
+  if(p.k==='print'&&solid(p.x,p.y+1)){
+   ctx.fillStyle='rgba(65,49,39,'+a*.36+')';ctx.beginPath();ctx.ellipse(p.x,p.y,4,1.6,0,0,7);ctx.fill()
+  }else if(p.k==='leaf'){
+   ctx.fillStyle=T.tuft?.[0]||'#75b533';ctx.beginPath();ctx.ellipse(p.x+Math.sin(ft*.1)*3,p.y,4,2,p.life*.08,0,7);ctx.fill()
+  }else if(p.k==='smoke'){const r=p.s*(1.8-a);   // a puff of white clay in the smoke colour
    ctx.globalAlpha=a*.6;piece(clayPiece('smoke'+(p.v&1),p.c),p.x,p.y,r*2.4,0);ctx.globalAlpha=1}
   else if(p.k==='fire'){const r=p.s*(.5+a*.6);   // a puff of clay going from yellow to orange to brown
    ctx.globalAlpha=Math.min(1,a*1.6);piece(clayPiece('smoke'+(p.v&1),a>.6?'#ffe07a':a>.3?'#ff8a2a':'#6e3c28'),p.x,p.y,r*2.6,p.ro);ctx.globalAlpha=1}
@@ -1560,10 +1580,20 @@ function render(){
  // a cave's rock goes on above the top of the map: its top band again, mirrored band after band
  if(terr&&TOPO.ceil){const b=150,m=3,top=cam.y-SH/2/z-20;for(let k=0;m-k*b>top;k++){ctx.save();ctx.translate(0,m-k*b);if(k%2===0)ctx.scale(1,-1);else ctx.translate(0,-b);ctx.drawImage(terr,0,m*TS,W*TS,(b+1)*TS,0,-.5,W,b+1);ctx.restore()}}
  for(const o of objs)drawObj(o);
- for(const u of units)if(u.alive)drawBlob(u,u===cur);
+ for(const u of units)if(u.alive){
+  if(!u.ground)for(let dy=10;dy<120;dy+=2)if(solid(u.x,u.y+dy)){
+   ctx.fillStyle='rgba(20,10,6,'+.3*(1-dy/120)+')';ctx.beginPath();ctx.ellipse(u.x,u.y+dy,10-dy*.04,2,0,0,7);ctx.fill();break
+  }
+  drawBlob(u,u===cur)
+ }
  if(cur&&cur.alive&&phase==='play'&&!fired||cur&&phase==='play'&&weapon==='shotgun'&&shots===1)drawAim();
  drawParts();
  drawWater(true);
+ for(const p of parts)if(p.k==='ring'){
+  const a=p.life/p.max;
+  ctx.strokeStyle=T.foam;ctx.lineWidth=1.6;ctx.globalAlpha=a;ctx.beginPath();
+  ctx.ellipse(p.x,waterY+8,p.s*(1-a),6*(1-a),0,0,7);ctx.stroke();ctx.globalAlpha=1
+ }
  ctx.setTransform(DPR,0,0,DPR,0,0);
  if(phase!=='menu')drawLabels();
 }
@@ -1577,7 +1607,12 @@ function drawAim(){
  if(weapon==='homing'){const t=target||(humanTurn()?{x:mx,y:my}:null);if(t){ctx.strokeStyle=target?'#e8423f':'rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(t.x,t.y,12+Math.sin(time*.2)*2,0,7);ctx.moveTo(t.x-18,t.y);ctx.lineTo(t.x+18,t.y);ctx.moveTo(t.x,t.y-18);ctx.lineTo(t.x,t.y+18);ctx.stroke()}}
  else if(weapon==='air'){ctx.strokeStyle='#ffcf4d';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(mx,my-60);ctx.lineTo(mx,my+10);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(mx,my,14,0,7);ctx.stroke()}
  else if(weapon==='teleport'){const ok=!hitCircle(mx,my,cur.r+1)&&my<waterY-20;   // the portal, turning slowly, where the blob may land
-  if(ok&&IMG.portal&&IMG.portal.naturalWidth){ctx.save();ctx.translate(mx,my);ctx.rotate(time*.02);ctx.globalAlpha=.85;pic('portal',0,0,26,.5,.5);ctx.restore()}
+  if(ok&&IMG.gateway?.naturalWidth){
+   ctx.save();ctx.translate(mx,my);ctx.globalAlpha=.9;pic('gateway',0,0,32,.5,.5);
+   ctx.rotate(ft*.04);pic('portal',0,0,18,.5,.5);
+   for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.fillStyle='#ffddff';ctx.fillRect(17+Math.sin(ft*.08+i)*2,0,2,2)}
+   ctx.restore()
+  }
   else{ctx.strokeStyle=ok?'#c7a6ff':'#ff5a4f';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.ellipse(mx,my,10,11,0,0,7);ctx.stroke();ctx.setLineDash([])}}
  else if(weapon==='girder'){const ok=placeGirder(mx,my,girderA,true);ctx.save();ctx.translate(mx,my);ctx.rotate(girderA);ctx.globalAlpha=.6;
   if(ok)ctx.drawImage(IMG.girder,-58,-GH/2,116,GH);else{ctx.fillStyle='#ff3b30';ctx.fillRect(-58,-GH/2,116,GH)}ctx.restore();ctx.globalAlpha=1}}
