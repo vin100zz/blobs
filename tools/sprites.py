@@ -50,6 +50,27 @@ SHEETS = {
         ('crumb0', 48), ('crumb1', 48), ('crumb2', 48),
     ]),
 }
+WORLDS = ('prairie desert banquise volcan jungle mars foret patisserie '
+          'pirates halloween royaume ocean prehistoire jouets ciel').split()
+SHEETS['assets/world-5.png'] = (4, 4, [
+    (f'{key}{j}', 208 if j < 7 else 88)
+    for key in WORLDS[:4] for j in range(5, 9)])
+for i in range(3):
+    SHEETS[f'assets/world-{i+2}.png'] = (5, 5, [
+        (f'{key}{j}', 208 if j < 3 else 72)
+        for key in WORLDS[i*5:i*5+5] for j in range(5)])
+
+
+def landscapes():
+    for i in range(2):
+        atlas = Image.open(ROOT / f'assets/world-{i}.png').convert('RGB')
+        for key, cell in zip(WORLDS[i*8:], grid(atlas, 2, 4)):
+            scene = cell.crop((3, 3, cell.width-3, cell.height-3))
+            buf = io.BytesIO()
+            scene.save(buf, 'WEBP', quality=88, method=6)
+            yield key, scene.size, buf.getvalue()
+
+
 # sheets whose items stray across the lines of a regular grid: they are cut around each item instead
 LOOSE = {'assets/weapons-sheet.png'}
 # texture -> (name, side of the tile in pixels: a power of two, the game wraps it with a bit mask)
@@ -107,9 +128,33 @@ def islands(im, cols, rows, step=4):
         yield item
 
 
+def scenery_grid(im, cols, rows):
+    """Snap approximate cell boundaries to the closest transparent gutter."""
+    alpha = np.asarray(im.getchannel('A')) >= ALPHA_MIN
+
+    def boundaries(occupied, count):
+        size = len(occupied)
+        gaps = np.flatnonzero(~occupied)
+        yield 0
+        for i in range(1, count):
+            target = round(i * size / count)
+            gap = min(gaps, key=lambda x: abs(x - target), default=None)
+            if gap is None or abs(gap - target) > size / count / 6:
+                raise ValueError(f'No clear sprite boundary near {target}')
+            yield int(gap)
+        yield size
+
+    xs = list(boundaries(alpha.any(axis=0), cols))
+    ys = list(boundaries(alpha.any(axis=1), rows))
+    for y, bottom in zip(ys, ys[1:]):
+        for x, right in zip(xs, xs[1:]):
+            yield im.crop((x, y, right, bottom))
+
+
 def cut(sheet, cols, rows, cells):
     im = Image.open(ROOT / sheet).convert('RGBA')
-    for (name, size), cell in zip(cells, (islands if sheet in LOOSE else grid)(im, cols, rows)):
+    split = scenery_grid if sheet.startswith('assets/world-') else islands if sheet in LOOSE else grid
+    for (name, size), cell in zip(cells, split(im, cols, rows)):
         box = cell.getchannel('A').point(lambda a: 255 if a >= ALPHA_MIN else 0).getbbox()
         if not box:
             raise SystemExit(f'{sheet}: cell {name} is empty')
@@ -146,6 +191,7 @@ def main():
     lines, total = [], 0
     items = [item for sheet, (cols, rows, cells) in SHEETS.items() for item in cut(sheet, cols, rows, cells)]
     items += [(name, *texture(path, size)) for path, (name, size) in TEXTURES.items()]
+    items.extend(landscapes())
     for name, (w, h), data in items:
         total += len(data)
         print(f'{name:8} {w:4} x {h:<4} {len(data) / 1024:6.1f} KB')
