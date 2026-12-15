@@ -151,6 +151,11 @@ button:active{transform:translateY(2px) scale(.97)}button:hover{filter:brightnes
 @keyframes flipGlass{0%,85%{rotate:0deg}100%{rotate:180deg}}
 @keyframes sand{to{background-position-y:6px}}
 button{transition:filter .15s,transform .12s}
+#nav{position:fixed;bottom:14px;right:14px;display:grid;justify-items:end;gap:6px;pointer-events:none}
+#nav>*{pointer-events:auto}#nav button{padding:4px;width:44px;font-size:23px}
+#toggleMap[aria-pressed=true]{color:var(--gold)}
+#mini{position:static;width:min(254px,42vw);height:auto;cursor:crosshair;border:2px solid #ffc44b;border-radius:12px}
+@media(max-width:820px){#nav{bottom:86px}#nav button{font-size:19px;width:36px}}
 </style>
 </head>
 <body>
@@ -159,6 +164,10 @@ button{transition:filter .15s,transform .12s}
 <div id="hud" hidden>
   <div id="teams" class="board"></div>
   <div id="turn" class="board"><div id="clock"></div><img id="activeFace" alt=""><b id="activeName"></b></div>
+  <div id="nav"><canvas id="mini" width="320" height="150" aria-label="Mini-carte, cliquer pour recentrer"></canvas>
+  <div><button class="btn" id="toggleMap" title="Mini-carte" aria-label="Mini-carte">▧</button>
+  <button class="btn" id="allMap" title="Vue générale" aria-label="Vue générale">⤢</button>
+  <button class="btn" id="centerMap" title="Recentrer" aria-label="Recentrer">◎</button></div></div>
   <div id="weather"><div class="board" id="breeze"><img id="sock" alt="Vent"><b id="speed"></b></div><button id="pauseBtn" class="btn" aria-label="Pause">Ⅱ</button></div>
   <div id="side"><button id="wbtn" class="board" title="Actions (Tab)"></button><div id="shortcuts"></div></div>
 </div>
@@ -222,6 +231,7 @@ button{transition:filter .15s,transform .12s}
     <h2>Pause</h2>
     <button class="btn go" id="resume">Reprendre</button>
     <button class="btn" id="snd">Son : activé</button>
+    <label><input id="steady" type="checkbox"> Réduire les mouvements de caméra</label>
     <button class="btn" id="quit">Abandonner la partie</button>
   </div>
 </div>
@@ -1071,7 +1081,7 @@ function startGame(){
  turnNo=0;teamIdx=-1;sdOn=false;water0=waterY;paused=false;
  $('#menu').hidden=true;$('#over').hidden=true;$('#hud').hidden=false;$('#touch').classList.add('show');
  buildTeamBars();$('#wbtn').textContent='Actions';$('#wbtn').dataset.h='';hud();
- setZoom(defZoom());cam.last=null;phase='settle';settleT=0;calmT=0;endT=0;holdT=0;drop=null;risen=true;crated=true;
+ setZoom(normalZoom());cam.wide=false;cam.last=null;phase='settle';settleT=0;calmT=0;endT=0;holdT=0;drop=null;risen=true;crated=true;
 }
 function nextTurn(){
  turnNo++;endT=0;holdT=0;drop=null;
@@ -1302,21 +1312,72 @@ function update(){
 /* ---------- camera ---------- */
 function defZoom(){return clamp(Math.min(SH/800,SW/1000),.45,1.5)}
 const FOLLOW=new Set(['rocket','homing','grenade','cluster','frag','bomb','dynamite','plane']);
-const freeCam=()=>{cam.goal=null;for(const o of objs)o.noFollow=true};
+const freeCam=()=>{cam.wide=false;cam.goal=null;for(const o of objs)o.noFollow=true};
+function normalZoom(){return clamp(opt.zoom||defZoom(),.4,2.2)}
+function centerView(x,y){
+ freeCam();cam.last=null;cam.wide=false;
+ setZoom(normalZoom());cam.goal={x,y}
+}
+function overviewResize(){cam.wide=false;overview()}
+function overview(){
+ if(cam.wide){centerView(cur?.x??W/2,cur?.y??H/2);return}
+ freeCam();cam.last=null;cam.wide=true;cam.x=W/2;cam.y=H/2;
+ setZoom(Math.min(SW/(W+50),Math.max(100,SH-156)/H))
+}
+$('#allMap').onclick=overview;
+$('#centerMap').onclick=()=>centerView(cur?.x??W/2,cur?.y??H/2);
+$('#toggleMap').onclick=()=>{
+ opt.mini=!opt.mini;saveOpt();syncMini()
+};
+function syncMini(){
+ $('#mini').hidden=!opt.mini;$('#toggleMap').setAttribute('aria-pressed',!!opt.mini)
+}
+$('#mini').onclick=e=>{
+ const b=e.currentTarget.getBoundingClientRect();centerView((e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H)
+};
+cv.addEventListener('dblclick',e=>{
+ if(!cur||paused||phase==='menu'||phase==='over'||WBY[weapon]?.target)return;
+ const [x,y]=toWorld(e.clientX,e.clientY),u=units.find(b=>b.alive&&Math.hypot(x-b.x,y-b.y)*cam.z<26);
+ if(u)centerView(u.x,u.y)
+});
+function drawNav(){
+ if(!terr||$('#hud').hidden)return;
+ const z=cam.z,mini=$('#mini'),g=mini.hidden?null:mini.getContext('2d');
+ if(g){
+  g.fillStyle='#231811';g.fillRect(0,0,320,150);
+  g.drawImage(terr,0,0,320,150);
+  g.fillStyle=T.water[0];g.fillRect(0,waterY/8,320,150);
+  g.strokeStyle='#fff9';g.lineWidth=1.5;g.strokeRect((cam.x-SW/2/z)/8,(cam.y-SH/2/z)/8,SW/z/8,SH/z/8)
+ }
+ for(const u of units)if(u.alive){
+  const color=teams[u.team].color;
+  if(g){g.beginPath();g.arc(u.x/8,u.y/8,4,0,7);g.fillStyle=color;g.fill();g.strokeStyle=u===cur?'#ffde34':'white';g.stroke()}
+  const x=(u.x-cam.x)*z,y=(u.y-cam.y)*z;
+  if(!cam.wide&&(Math.abs(x)>SW/2||Math.abs(y)>SH/2)){
+   const t=Math.min((SW/2-14)/Math.abs(x),(SH/2-14)/Math.abs(y));
+   ctx.save();ctx.translate(SW/2+x*t,SH/2+y*t);ctx.rotate(Math.atan2(y,x));ctx.fillStyle=color;
+   ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-6,-6);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();inked(1.5);ctx.restore()
+  }
+ }
+}
+syncMini();
+$('#steady').checked=!!opt.steady;
+$('#steady').onchange=e=>{opt.steady=e.target.checked;saveOpt()};
 function camUpdate(){
  // smooth zoom: a fixed share of the remaining zoom ratio per 60th of a second, whatever the frame rate
  const now=performance.now(),dt=Math.min(4,(now-(cam.t||now))/16.7);cam.t=now;
  if(cam.z!==cam.zt){const[wx,wy]=toWorld(cam.ax,cam.ay);cam.z*=Math.pow(cam.zt/cam.z,1-Math.pow(.8,dt));if(Math.abs(cam.zt/cam.z-1)<.002)cam.z=cam.zt;
   cam.x=wx-(cam.ax-SW/2)/cam.z;cam.y=wy-(cam.ay-SH/2)/cam.z}
  // the menu sways across the map, never as far as the edges where the view stops: it slows down before them
- if(phase==='menu'){cam.x=W/2+Math.sin(ft*.0022)*Math.min(W*.3,(W-SW/cam.z)/2+150);cam.y=H*.52}
- else{const proj=objs.filter(o=>FOLLOW.has(o.type)&&!o.dead&&!o.noFollow);
+ if(phase==='menu'){cam.x=W/2+(opt.steady?0:1)*Math.sin(ft*.0022)*Math.min(W*.3,(W-SW/cam.z)/2+150);cam.y=H*.52}
+ else if(!cam.wide){const proj=opt.steady?[]:objs.filter(o=>FOLLOW.has(o.type)&&!o.dead&&!o.noFollow);
   if(proj.length){const f=proj[proj.length-1];cam.goal=null;cam.last=f;cam.x+=(f.x-cam.x)*.1;cam.y+=(f.y-cam.y)*.1}
   else{
    // the camera lags behind a fast projectile: when the one it followed bursts, it goes on to where that happened
    if(cam.last){const o=cam.last;cam.last=null;if(!o.noFollow)cam.goal={x:o.x,y:o.y-20}}
    if(cur&&cur.alive&&(phase==='play'||phase==='retreat')&&(cur.walking||!cur.ground)){cam.goal=null;cam.x+=(cur.x-cam.x)*.12;cam.y+=(cur.y-40-cam.y)*.12}
    else if(cam.goal){const g=cam.goal;cam.x+=(g.x-cam.x)*.08;cam.y+=(g.y-cam.y)*.08;if(Math.hypot(g.x-cam.x,g.y-cam.y)*cam.z<2)cam.goal=null}}}
+ if(cam.wide){cam.x=W/2;cam.y=H/2;return}
  const vw=SW/cam.z,vh=SH/cam.z;
  const lo=vw/2-150,hi=W-vw/2+150;cam.x=lo<hi?clamp(cam.x,lo,hi):W/2;
  const tl=-250+vh/2,bl=waterY+140-vh/2;cam.y=tl<bl?clamp(cam.y,tl,bl):(tl+bl)/2}
@@ -1573,7 +1634,7 @@ let clayPat=null;
 function render(){
  camUpdate();[mouse.wx,mouse.wy]=toWorld(mouse.x,mouse.y);   // the view may have moved under a still pointer
  ctx.setTransform(DPR,0,0,DPR,0,0);drawBack();
- const z=cam.z,sx=(rnd()-.5)*shake,sy=(rnd()-.5)*shake;
+ const z=cam.z,vibration=opt.steady?0:shake,sx=(rnd()-.5)*vibration,sy=(rnd()-.5)*vibration;
  ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(SW/2-cam.x*z+sx),DPR*(SH/2-cam.y*z+sy));
  drawWater(false);
  if(terr)ctx.drawImage(terr,0,0,W,H);
@@ -1595,7 +1656,7 @@ function render(){
   ctx.ellipse(p.x,waterY+8,p.s*(1-a),6*(1-a),0,0,7);ctx.stroke();ctx.globalAlpha=1
  }
  ctx.setTransform(DPR,0,0,DPR,0,0);
- if(phase!=='menu')drawLabels();
+ if(phase!=='menu'){drawLabels();drawNav()}
 }
 function drawAim(){
  const u=cur,w=WBY[weapon];
@@ -1764,7 +1825,8 @@ addEventListener('contextmenu',e=>{if(!(e.target.closest&&e.target.closest('inpu
 addEventListener('pointerdown',e=>{if(e.button===2&&e.target!==cv&&phase!=='menu'&&!paused&&e.target.closest&&e.target.closest('#hud,#wpanel'))toggleWeapons()});
 const setZoom=z=>{cam.z=cam.zt=z};
 /* Zooms by f around the screen point (sx,sy). The view eases there over a few frames (camUpdate), except with now. */
-function zoomAt(f,sx,sy,keep,now){cam.zt=clamp((now?cam.z:cam.zt)*f,.4,2.2);cam.ax=sx;cam.ay=sy;
+function zoomAt(f,sx,sy,keep,now){cam.zt=clamp((now?cam.z:cam.zt)*f,.4,2.2);cam.ax=sx;cam.ay=sy;cam.wide=false;
+ opt.zoom=cam.zt;clearTimeout(cam.save);cam.save=setTimeout(saveOpt,200);
  if(now){const[wx,wy]=toWorld(sx,sy);cam.z=cam.zt;cam.x=wx-(sx-SW/2)/cam.z;cam.y=wy-(sy-SH/2)/cam.z}if(keep)freeCam()}
 const pts=new Map();let pinch=null;
 const pinchState=()=>{const[a,b]=[...pts.values()];return{d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}};
@@ -1791,7 +1853,7 @@ $('#resume').onclick=togglePause;$('#snd').onclick=toggleMute;
 $('#quit').onclick=()=>{paused=false;$('#pause').hidden=true;toMenu()};
 $('#again').onclick=()=>{newMap();startGame()};
 $('#tomenu').onclick=toMenu;
-function toMenu(){phase='menu';cur=null;teams=[];units=[];objs=[];parts=[];$('#over').hidden=true;$('#hud').hidden=true;$('#touch').classList.remove('show');closeWeapons();$('#menu').hidden=false;newMap()}
+function toMenu(){cam.wide=false;setZoom(defZoom());phase='menu';cur=null;teams=[];units=[];objs=[];parts=[];$('#over').hidden=true;$('#hud').hidden=true;$('#touch').classList.remove('show');closeWeapons();$('#menu').hidden=false;newMap()}
 
 /* ---------- menu ---------- */
 const presets={
@@ -1888,7 +1950,7 @@ $('#newmap').onclick=()=>newMap();
 $('#start').onclick=()=>{if(opt.teams.filter(t=>t.type!=='off').length<2){banner('Il faut au moins deux équipes','#e8423f');return}startGame()};
 
 /* ---------- main loop ---------- */
-function resize(){SW=innerWidth;SH=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=SW*DPR;cv.height=SH*DPR;setZoom(defZoom())}
+function resize(){SW=innerWidth;SH=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=SW*DPR;cv.height=SH*DPR;if(cam.wide)overviewResize();else setZoom(normalZoom())}
 addEventListener('resize',resize);resize();
 $('#start').disabled=true;
 buildMenu();spritesReady.then(()=>{ newMap();genPreviews();$('#start').disabled=false;
