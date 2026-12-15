@@ -162,6 +162,50 @@ button{transition:filter .15s,transform .12s}
 #numbers b{display:block;color:var(--gold);font-size:24px}#stats{text-align:left}#prizes{padding-left:16px}
 #confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}#confetti i{position:absolute;width:6px;height:12px;animation:rain 4s linear infinite}
 @keyframes rain{from{transform:translateY(-20px)}to{transform:translateY(103vh) rotate(650deg)}}@keyframes cheer{to{transform:translateY(-9px) rotate(6deg)}}
+html,body{touch-action:auto}#cv,#mini{touch-action:none}
+.veil,dialog,#wpanel{touch-action:pan-y;overscroll-behavior:contain}
+#touch{bottom:calc(78px + env(safe-area-inset-bottom));opacity:var(--pad-alpha,.86);padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
+#touch.left{flex-direction:row-reverse}#touch>div{grid-template-columns:repeat(2,var(--pad));gap:7px}
+#touch button{width:var(--pad);height:var(--pad);border-radius:50%;box-shadow:inset 0 -4px 0 #0004,0 2px 6px #0005;font-size:clamp(19px,4vw,27px);line-height:1}
+#touch button:active{border-color:var(--gold);background:#8c5527}
+#touch{--pad:clamp(40px,var(--pad-size,54px),20vw)}
+#padOptions label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+#pause .board{max-height:92dvh;overflow:auto}
+@media(max-width:850px),(pointer:coarse){
+ #hud{padding:7px 8px}#teams{padding:5px;width:min(34vw,222px)}#teams .tb{grid-template-columns:22px 1fr auto;font-size:11px;gap:4px}#teams img{width:22px;height:22px}
+ #teams strong{display:none}#clock{font-size:20px;width:42px;height:42px}#turn{gap:4px;padding-right:6px;font-size:12px}
+ #activeName{max-width:15vw;overflow:hidden;text-overflow:ellipsis}#breeze{padding:3px;font-size:12px}
+ #weather{gap:4px}#sock{width:24px}#weather .btn{padding:3px 10px}
+ #nav{bottom:auto;top:66px;display:flex;flex-direction:column-reverse;align-items:end;right:9px}
+ #nav button{width:39px;min-height:37px;font-size:20px}
+ #side{bottom:calc(10px + env(safe-area-inset-bottom))}#wbtn{width:auto;max-width:40vw;padding:4px 7px;font-size:12px}
+ #shortcuts button{width:43px;height:44px}
+ #hint{bottom:212px;font-size:12px}#wpanel{z-index:4;bottom:70px;max-height:calc(100dvh - 82px);padding:10px;gap:4px}
+ #wpanel .wt{font-size:11px;min-height:66px}#wpanel .ic{width:35px;height:35px}
+ #menu{padding:10px}.lobby{gap:10px}.lobby .cols{gap:12px}
+ .lobby>.foot:last-child{position:relative;background:#241912e8;border-radius:20px;padding:6px;gap:4px}
+ #newmap{font-size:13px;padding:5px 9px}#start{font-size:21px;padding:9px 16px}
+ #trows .trow{grid-template-columns:46px minmax(0,1fr) minmax(0,1fr)}
+ #menu .seg button{padding:3px 6px}
+}
+@media(max-width:580px){
+ #turn img,#sock{display:none}#teams{width:27vw}#turn{left:46%}#speed{font-size:10px}
+ #nav{top:60px}#nav button{width:36px}
+ #wpanel{grid-template-columns:repeat(3,1fr);width:calc(100vw - 24px)}
+ #trows .trow{grid-template-columns:42px minmax(0,1.35fr) minmax(0,1fr);gap:4px}
+ #trows .trow input,#trows .trow select{font-size:14px;padding-inline:4px}
+ .pickerRow{grid-template-columns:54px 34px 1fr 34px 36px;gap:3px}
+ #styleTeam{max-height:92dvh}#preset{max-width:56%}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #touch{bottom:10px;--pad:clamp(40px,var(--pad-size,54px),13vh)}
+ #nav{top:55px}#mini{width:155px}#hint{bottom:70px}
+ #side{max-width:calc(100vw - 280px)}#shortcuts{gap:3px}
+ #nav button{min-height:32px}#banner{top:56px;font-size:16px}
+ #menu .cols{grid-template-columns:1fr 1fr}
+ #menu .pickerRow{grid-template-columns:1fr 34px 1.6fr 34px 34px;gap:2px}
+}
+@media(max-height:520px) and (max-width:620px){#shortcuts{display:none}}
 </style>
 </head>
 <body>
@@ -182,8 +226,8 @@ button{transition:filter .15s,transform .12s}
 <div id="wpanel" class="board" hidden></div>
 
 <div id="touch">
-  <div><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k="Enter">Saut</button><button data-k="Backspace">Salto</button></div>
-  <div><button data-k="ArrowUp">▲</button><button data-k="ArrowDown">▼</button><button data-k="Tab">Armes</button><button data-k=" " class="fire">Feu</button></div>
+  <div><button data-k="ArrowLeft" aria-label="Gauche" title="Gauche">◀</button><button data-k="ArrowRight" aria-label="Droite" title="Droite">▶</button><button data-k="Enter" aria-label="Saut" title="Saut">↗</button><button data-k="Backspace" aria-label="Salto" title="Salto">↶</button></div>
+  <div><button data-k="ArrowUp" aria-label="Haut" title="Haut">▲</button><button data-k="ArrowDown" aria-label="Bas" title="Bas">▼</button><button data-k="Tab" aria-label="Actions" title="Actions">▦</button><button data-k=" " aria-label="Feu" title="Feu" class="fire">●</button></div>
 </div>
 
 <dialog id="styleTeam" class="board"><form method="dialog">
@@ -238,6 +282,12 @@ button{transition:filter .15s,transform .12s}
     <button class="btn go" id="resume">Reprendre</button>
     <button class="btn" id="snd">Son : activé</button>
     <label><input id="steady" type="checkbox"> Réduire les mouvements de caméra</label>
+    <button class="btn" id="full">Plein écran</button>
+    <details id="padOptions"><summary>Commandes tactiles</summary>
+    <label>Mode gaucher<input id="leftHand" type="checkbox"></label>
+    <label>Taille<input id="padSize" type="range" min="42" max="70"></label>
+    <label>Opacité<input id="padAlpha" type="range" min="35" max="100"></label>
+    <label>Vibrations<input id="vibrate" type="checkbox"></label></details>
     <button class="btn" id="quit">Abandonner la partie</button>
   </div>
 </div>
@@ -1350,7 +1400,7 @@ function update(){
 }
 
 /* ---------- camera ---------- */
-function defZoom(){return clamp(Math.min(SH/800,SW/1000),.45,1.5)}
+function defZoom(){return clamp(Math.min(SH/800,SW/1000),matchMedia('(pointer:coarse)').matches?.76:.45,1.5)}
 const FOLLOW=new Set(['rocket','homing','grenade','cluster','frag','bomb','dynamite','plane']);
 const freeCam=()=>{cam.wide=false;cam.goal=null;for(const o of objs)o.noFollow=true};
 function normalZoom(){return clamp(opt.zoom||defZoom(),.4,2.2)}
@@ -1884,9 +1934,21 @@ cv.addEventListener('pointerup',e=>pointerEnd(e,true));
 cv.addEventListener('pointercancel',e=>pointerEnd(e,false));
 // a wheel notch is 100 px in most browsers, 3 lines in Firefox: both zoom by about 16 %
 cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?SH:1);zoomAt(Math.pow(1.0015,-clamp(d,-300,300)),e.clientX,e.clientY,true)},{passive:false});
+function touchPrefs(){
+ const t=$('#touch');t.classList.toggle('left',opt.leftHand);
+ t.style.setProperty('--pad-size',opt.padSize+'px');t.style.setProperty('--pad-alpha',opt.padAlpha/100);
+}
+for(const [id,value] of Object.entries({padSize:54,padAlpha:86,vibrate:true,leftHand:false})){
+ const input=$('#'+id),key=input.type==='checkbox'?'checked':'value';
+ opt[id]??=value;input[key]=opt[id];input.oninput=()=>{opt[id]=input[key];touchPrefs();saveOpt()}
+}
+touchPrefs();
+$('#full').hidden=!document.fullscreenEnabled;
+$('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#full').textContent='Plein écran indisponible'}};
+document.addEventListener('fullscreenchange',()=>$('#full').textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran');
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;
- b.addEventListener('pointerdown',e=>{e.preventDefault();audio();keys[k]=true;keyAction(k)});
- const up=()=>{if(keys[k]){keys[k]=false;keyUp(k)}};b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
+ b.addEventListener('pointerdown',e=>{e.preventDefault();if(paused)return;audio();b.setPointerCapture(e.pointerId);if(opt.vibrate)navigator.vibrate?.(12);keys[k]=true;keyAction(k)});
+ const up=()=>{if(keys[k]){keys[k]=false;keyUp(k)}};b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',()=>{keys[k]=false;charging=false})});
 function togglePause(){paused=!paused;$('#pause').hidden=!paused;if(paused){closeWeapons();charging=false;for(const k in keys)keys[k]=false}}
 function toggleMute(){muted=!muted;$('#snd').textContent='Son : '+(muted?'coupé':'activé');hint(muted?'Son coupé':'Son activé')}
 $('#resume').onclick=togglePause;$('#snd').onclick=toggleMute;
@@ -1947,7 +2009,7 @@ function bindPicker(){
 }
 function buildMenu(){
  $('#trows').innerHTML=opt.teams.map((t,i)=>`<div class="trow${t.type==='off'?' off':''}" style="--c:${TCOL[i]}"><button class="avatar" aria-label="Personnaliser l’équipe ${i+1}"><img alt="" src="${portrait(t)}"></button><input maxlength="22" aria-label="Nom de l'équipe ${i+1}"><select aria-label="Contrôle de l'équipe ${i+1}">
-  <option value="human">Humain</option><option value="hard">Ordinateur coriace</option><option value="easy">Ordinateur débutant</option><option value="off">Absente</option></select></div>`).join('');
+  <option value="human">Humain</option><option value="hard">IA coriace</option><option value="easy">IA débutante</option><option value="off">Absente</option></select></div>`).join('');
  [...$('#trows').children].forEach((row,i)=>{const inp=row.querySelector('input'),sel=row.querySelector('select');inp.value=opt.teams[i].name;sel.value=opt.teams[i].type;
   row.querySelector(".avatar").onclick=()=>customize(i);inp.oninput=()=>{opt.teams[i].name=inp.value;saveOpt()};sel.onchange=()=>{opt.teams[i].type=sel.value;saveOpt();buildMenu()}});
  const seg=(o,items,get,set)=>{const el=$(`.seg[data-o=${o}]`);el.innerHTML=items.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('');
