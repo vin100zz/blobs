@@ -8,6 +8,15 @@ Jeu d'artillerie au tour par tour, en 2D vue de côté. Des équipes de blobs en
 
 Ou ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu tient dans ce seul fichier. Seules les polices viennent de Google Fonts.
 
+## Préparer une partie
+
+Le bouton **?** du menu donne accès aux commandes et au tutoriel interactif. Celui-ci utilise une partie d'entraînement séparée. Revenir au menu restaure les réglages précédents.
+
+- Cliquer sur un portrait pour choisir une couleur, un accessoire, une humeur et les noms des blobs. Les quatre accessoires principaux sont dessinés en jeu, les seize autres utilisent les pictogrammes disponibles sur l'appareil.
+- Choisir un mode puis modifier ses réglages à volonté. **Partie rapide** lance un duel à trois blobs par équipe, **Classique** un duel à quatre, **Grande bataille** quatre équipes de cinq. **Chaos** accélère la montée des eaux et augmente le nombre de mines. **Entraînement** donne le contrôle des deux équipes aux joueurs locaux, sans limite de temps.
+- Les flèches parcourent les paysages et les cartes. Cliquer sur leur nom ouvre la grille complète. L'aperçu montre le terrain généré pour la prochaine partie. Changer uniquement le paysage conserve le relief. Le dé permet de relancer la génération.
+- Les préférences sont enregistrées localement si le navigateur le permet. Les sons sont synthétisés avec Web Audio après une première interaction. La musique du menu, les voix, les effets et l'ambiance se règlent séparément.
+
 ## Partie
 
 - 2 à 4 équipes de 2 à 6 blobs, chacune jouée par un humain (sur le même écran) ou par l'ordinateur (débutant ou coriace).
@@ -26,9 +35,10 @@ Ou ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu t
   - **Gruyère** : un bloc criblé de trous ronds.
   - **Îles et pont** : deux falaises reliées par un pont de planches.
 - Sur les cartes à galeries ou à étages (Plateformes, Caverne, Labyrinthe, Gruyère), les blobs peuvent démarrer à n'importe quel étage, pas seulement en surface.
-- Un tour dure 30 à 90 s ; après un tir, quelques secondes pour se mettre à l'abri. Le vent change à chaque tour.
+- Un tour dure 30 à 90 s ou peut être illimité. Le vent change à chaque tour.
 - Un blob blessé pendant son tour le termine. Une chute trop haute blesse, un blob qui tombe à l'eau est perdu.
-- Mines et barils explosifs dès le départ, caisses parachutées (soin ou arme) entre les tours, et en option la mer qui monte après 10 tours.
+- La mer peut monter après dix tours par équipe, ou quatre en mode Chaos.
+- L'écran de fin affiche le temps de jeu, les survivants et les récompenses. **Revanche** restaure le terrain initial et redistribue les personnages. **Changer de carte** ouvre la galerie.
 
 ## Armes
 
@@ -51,13 +61,19 @@ Bazooka (dévié par le vent), missile guidé, grenade (mèche de 1 à 5 s), gre
 | Molette, + −, pincer | Zoomer (la molette zoome sous le curseur) |
 | Échap, M | Pause, son |
 
-Sur téléphone et tablette, des boutons à l'écran remplacent le clavier.
+Le panneau des actions propose des catégories et trois raccourcis. Le bouton étoilé permet de placer une action en tête. Dans le panneau, naviguer avec les flèches, valider avec Entrée et fermer avec Échap. À la manette standard, Y ouvre le panneau, la croix directionnelle déplace la sélection, A valide et B ferme. La manette ne remplace pas toutes les commandes du jeu.
+
+La mini-carte suit les modifications du terrain. Cliquer dessus pour déplacer la vue. Les deux autres boutons affichent la carte entière et recentrent sur le blob actif. Le double-clic sur un blob recentre aussi la caméra hors des modes de ciblage.
+
+Sur téléphone et tablette, les commandes tactiles sont regroupées par pouce. Dans Pause, régler leur taille, leur opacité, leur disposition et les vibrations. Le plein écran et les vibrations dépendent du navigateur.
 
 La caméra suit les projectiles en vol et ne se recentre sur un blob qu'au changement de joueur. Pour une frappe aérienne, elle suit l'avion jusqu'au largage, puis les bombes, et reste sur les dégâts.
 
 Au fusil à pompe, les dégâts du premier coup sont décomptés avant le second : un blob tombé à 0 meurt aussitôt.
 
 ## Images
+
+La planche `assets/interface.png` fournit les quatre portraits, les objets, le trophée et les icônes de l'interface. Les visages et les accessoires sont dessinés à part pendant la partie.
 
 Les paysages utilisent les panoramas de `assets/world-0.png` et `assets/world-1.png`. Les planches `world-2.png` à `world-4.png` contiennent chacune cinq lignes de cinq objets. Chaque ligne correspond à un paysage dans l'ordre de `WORLDS` dans `tools/sprites.py`. Les trois premiers objets sont des obstacles destructibles. Les deux autres sont des ornements sans collision. La planche `world-5.png` ajoute deux grands décors plus rares et deux petits accessoires pour chacun des quatre paysages d'origine.
 
