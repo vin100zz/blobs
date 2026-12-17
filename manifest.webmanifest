@@ -1,0 +1,17 @@
+{
+  "name": "Blobs",
+  "short_name": "Blobs",
+  "description": "Jeu d'artillerie au tour par tour : des équipes de blobs en pâte à modeler s'affrontent sur un terrain destructible.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1b120c",
+  "theme_color": "#1b120c",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

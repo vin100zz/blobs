@@ -6,7 +6,22 @@ Jeu d'artillerie au tour par tour, en 2D vue de côté. Des équipes de blobs en
 
 **Jouer en ligne : https://vin100zz.github.io/blobs/**
 
-Ou ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu tient dans ce seul fichier. Seules les polices viennent de Google Fonts.
+Ou ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu tient dans ce seul fichier, polices comprises.
+
+## Jouer hors ligne
+
+Après une première visite en ligne, le jeu s'ouvre aussi sans connexion, par exemple en mode avion. Le navigateur garde une copie de la page sur l'appareil.
+
+Pour l'installer sur un téléphone, ouvrir l'adresse du jeu une fois en ligne, puis :
+
+- **Android (Chrome)** : menu ⋮, puis **Installer l'application** ou **Ajouter à l'écran d'accueil**.
+- **iPhone et iPad (Safari)** : bouton Partager, puis **Sur l'écran d'accueil**.
+
+Le jeu s'ouvre alors depuis son icône, en plein écran, comme une application. Sur iPhone, mieux vaut l'installer : Safari efface la copie et la partie sauvegardée d'un site resté une semaine sans visite, ce qu'il ne fait pas pour une application de l'écran d'accueil.
+
+En ligne, le jeu se charge depuis le réseau et la copie est mise à jour à chaque ouverture. Une nouvelle version publiée arrive donc dès la prochaine ouverture avec connexion. Si le réseau ne répond pas dans les quatre secondes, le jeu démarre sur la copie.
+
+Le fichier `sw.js` (service worker) garde la page, le manifeste `manifest.webmanifest` et les icônes. Un fichier ajouté au jeu doit être ajouté à la liste `FILES` de `sw.js` pour rester disponible hors ligne. Une page ouverte depuis le disque n'utilise pas de service worker. Elle n'a de toute façon rien à télécharger.
 
 ## Préparer une partie
 
@@ -98,3 +113,11 @@ Le jeu recolore les blobs selon leur équipe, les miettes selon les couches du t
 Après avoir modifié ou ajouté une planche, lancer `python tools/sprites.py` (il faut Pillow et numpy). Le script découpe chaque planche selon sa grille (ou autour de chaque objet quand les objets débordent de la grille, comme sur la planche des armes), réduit les images, les encode en WebP et les inscrit dans `index.html`, entre les marqueurs `sprites:begin` et `sprites:end`. Les planches et leur grille sont déclarées en tête du script.
 
 Les images sont intégrées dans la page plutôt que chargées depuis `assets/`. Le jeu reste ainsi un seul fichier qui s'ouvre directement depuis le disque, et le terrain peut relire les pixels des décors pour calculer les collisions, ce que le navigateur interdit pour une image chargée depuis un fichier local.
+
+## Polices et icônes
+
+Les polices Lilita One et Nunito (licence SIL Open Font License 1.1) sont rangées dans `assets/fonts/` avec leur licence. Il s'agit du sous-ensemble latin servi par Google Fonts. Nunito est une police variable : un seul fichier couvre toutes les graisses. Les autres caractères, comme les flèches et les symboles, utilisent les polices du système.
+
+Les icônes de l'application, dans `icons/`, reprennent le premier portrait de `assets/interface.png` sur le bois des menus. L'icône « maskable » garde le blob dans la zone qu'Android ne découpe pas.
+
+Après avoir changé une police ou le portrait, lancer `python tools/pwa.py` (il faut Pillow). Le script refait les icônes et inscrit les polices dans `index.html`, entre les marqueurs `fonts:begin` et `fonts:end`.
