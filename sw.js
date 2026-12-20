@@ -14,9 +14,11 @@ self.addEventListener('install', event => {
     .then(() => self.skipWaiting()));
 });
 
+// The other games of vin100zz.github.io share this origin, hence its caches: only the
+// game's own copies are ever removed (none so far, CACHE has kept the same name).
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+    .then(keys => Promise.all(keys.filter(key => key.startsWith(CACHE + '-')).map(key => caches.delete(key))))
     .then(() => self.clients.claim()));
 });
 
