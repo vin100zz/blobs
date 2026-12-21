@@ -31,9 +31,32 @@ Le bouton **?** du menu donne accès aux commandes et au tutoriel interactif. Ce
 - **Favoris et codes** permet de conserver un terrain, d’en partager le code ou de retrouver les dix dernières parties terminées. Le code reproduit le paysage et le relief initial. Les positions des équipes sont tirées à chaque partie.
 - La roue dentée ouvre les réglages de vitesse de l’IA, de transitions, de taille de l’interface, de couleurs, de météo et de pause automatique. Elle permet aussi de réattribuer les touches principales et de passer en plein écran.
 - Le navigateur conserve une partie en cours si le stockage local IndexedDB est disponible. La sauvegarde se fait au changement de tour, en pause et régulièrement en jeu. Attendre la confirmation dans le menu Pause avant de fermer la page. Pendant un effondrement, la reprise utilise le dernier terrain stable enregistré. **Quitter** abandonne la partie et efface sa sauvegarde. Le tutoriel garde la sauvegarde intacte.
-- Choisir un mode puis modifier ses réglages à volonté. **Partie rapide** lance un duel à trois blobs par équipe, **Classique** un duel à quatre, **Grande bataille** quatre équipes de cinq. **Chaos** accélère la montée des eaux et augmente le nombre de mines. **Entraînement** donne le contrôle des deux équipes aux joueurs locaux, sans limite de temps.
+- Le menu **Préréglages** remplit les réglages d'un coup, modifiables ensuite à volonté. **Partie rapide** lance un duel à trois blobs par équipe, **Classique** un duel à quatre, **Grande bataille** quatre équipes de cinq. **Chaos** accélère la montée des eaux et augmente le nombre de mines. **Entraînement** donne le contrôle des deux équipes aux joueurs locaux, sans limite de temps.
 - Les flèches parcourent les paysages et les cartes. Cliquer sur leur nom ouvre la grille complète. L'aperçu montre le terrain généré pour la prochaine partie. Changer uniquement le paysage conserve le relief. Le dé permet de relancer la génération.
 - Les préférences sont enregistrées localement si le navigateur le permet. Les sons sont synthétisés avec Web Audio après une première interaction. La musique du menu, les voix, les effets et l'ambiance se règlent séparément.
+- Choisir une **règle** et un nombre de **manches** sous la durée du tour (voir ci-dessous).
+
+## Règles
+
+Une partie se joue sous une règle, choisie dans le menu :
+
+- **Classique** : la dernière équipe debout gagne.
+- **Colline** (roi de la colline) : une zone marquée d'un drapeau apparaît sur la carte. À la fin de chaque tour, l'équipe seule dans la zone marque 1 point. Personne ne marque si plusieurs équipes s'y trouvent. La première à 10 points gagne, ou la dernière équipe debout. La colline change de place tous les quatre tours par équipe, ou quand la mer l'atteint. Les points s'affichent dans la barre des équipes (⚑).
+- **Roi** (protège ton roi) : le premier blob de chaque équipe porte une couronne et 150 PV. Il marche, saute, se téléporte et pose des poutres, mais ne se bat qu'une fois seul de son équipe. Une équipe qui perd son roi abandonne : ses autres blobs quittent le terrain.
+- **Loterie** : à chaque tour, une seule arme tirée au sort, plus « Passer son tour ». Les caisses ne contiennent que des soins.
+- **Arsenal** (arsenal limité) : une seule famille d'armes, au choix **Grenades** (grenade, grenade à fragments, dynamite), **Corps à corps** (fusil à pompe, batte, mitraillette) ou **Roquettes** (bazooka, missile guidé, frappe aérienne). Le téléporteur, la poutre et « Passer son tour » restent disponibles. Les caisses ne donnent que ces armes et ces outils.
+- **Fragiles** : tous les blobs ont 1 PV. La moindre touche ou une chute trop haute est fatale. Pas de trousse de soin.
+- **Surprise** : une règle (hors Classique) et un arsenal tirés au sort à chaque partie, ou à chaque manche d'une ligue.
+
+L'IA connaît ces règles : elle vise en priorité les rois et les blobs installés sur la colline, protège son roi, se téléporte vers la colline et, au corps à corps, va chercher l'adversaire.
+
+## Ligue
+
+**Manches** propose une partie unique ou une ligue en 3, 5 ou 7 manches. Les équipes et les réglages restent ceux du lancement de la ligue. Chaque manche se joue sur un nouveau relief, choisi selon le paysage et la carte du menu (la première manche utilise le terrain affiché).
+
+À la fin de chaque manche, l'équipe gagnante marque 3 points et chaque blob encore debout rapporte 1 point à son équipe. Un match nul ne rapporte rien. Le classement cumulé s'affiche à la fin de chaque manche et dans le classement en cours de partie (☷). À égalité de points, la somme des PV restants à la fin de chaque manche départage les équipes.
+
+La ligue est conservée sur l'appareil. Une manche interrompue se reprend avec **Reprendre la partie**. Entre deux manches, le menu propose **Continuer la ligue**. Lancer une nouvelle partie ou une nouvelle ligue abandonne la ligue en cours, après confirmation.
 
 ## Partie
 
@@ -59,7 +82,7 @@ Le bouton **?** du menu donne accès aux commandes et au tutoriel interactif. Ce
 - Un tour dure 30 à 90 s ou peut être illimité. Le vent change à chaque tour.
 - Un blob blessé pendant son tour le termine. Une chute trop haute blesse, un blob qui tombe à l'eau est perdu.
 - La mer peut monter après dix tours par équipe, ou quatre en mode Chaos.
-- L'écran de fin affiche le temps de jeu, les survivants et les récompenses. **Revanche** restaure le terrain initial et redistribue les personnages. **Changer de carte** ouvre la galerie.
+- L'écran de fin affiche le temps de jeu, les survivants et les récompenses. **Revanche** restaure le terrain initial et redistribue les personnages, sous la même règle. **Changer de carte** ouvre la galerie. En ligue, **Manche suivante** remplace ces deux boutons.
 
 ## Armes
 

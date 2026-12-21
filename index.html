@@ -165,7 +165,17 @@ button{transition:filter .15s,transform .12s}
 #over .board{width:min(620px,96vw);gap:10px}#overKind{letter-spacing:.24em}#over h2{color:#ffcb35;font-size:clamp(34px,6vw,66px);text-shadow:0 4px #a95f10;overflow-wrap:anywhere;max-width:100%}
 #podium{display:flex;justify-content:center}#podium img{width:min(80px,11vw);object-fit:contain;animation:cheer .66s alternate infinite}
 #numbers{display:grid;grid-template-columns:repeat(3,1fr);background:#24160f;padding:10px;border-radius:20px;width:100%;font-size:14px}
-#numbers b{display:block;color:var(--gold);font-size:24px}#stats{text-align:left}#prizes{padding-left:16px}
+#numbers b{display:block;color:var(--gold);font-size:24px}
+#table{width:100%;border-collapse:collapse;font-size:14px;background:#24160f;border-radius:16px;overflow:hidden}
+#table caption{font:400 18px 'Lilita One',sans-serif;color:var(--gold);padding-bottom:4px}
+#table th{font-size:12px;color:var(--muted);font-weight:800;padding:6px 8px 2px}#table th:nth-child(2){text-align:left}
+#table td{padding:4px 8px;border-top:1px solid #ffffff14;text-align:center}
+#table td:nth-child(2){text-align:left;display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+#table td:nth-child(4){font:400 20px 'Lilita One',sans-serif;color:var(--gold)}
+#table img{width:28px;height:28px;object-fit:contain;flex:none}#table tr.lead td{background:#ffc83d1c}
+.seg[data-o=mode]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.seg[data-o=mode] button{padding-inline:4px}
+#modeInfo{display:block;color:var(--muted);font-size:13px;margin:-2px 0 10px;min-height:2.8em}
+#countIn small{display:block;color:#ffca44;font-size:18px;margin-bottom:6px}#stats{text-align:left}#prizes{padding-left:16px}
 #confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}#confetti i{position:absolute;width:6px;height:12px;animation:rain 4s linear infinite}
 @keyframes rain{from{transform:translateY(-20px)}to{transform:translateY(103vh) rotate(650deg)}}@keyframes cheer{to{transform:translateY(-9px) rotate(6deg)}}
 html,body{touch-action:auto}#cv,#mini{touch-action:none}
@@ -293,13 +303,16 @@ body:has(#pause:not([hidden])) #countIn{display:none}#countIn{position:fixed;lef
   <main class="lobby">
    <header class="foot"><h1>Blobs<img id="logo" alt=""></h1>
    <div><button class="btn" id="prefMenu" aria-label="Réglages">⚙</button> <button id="music" class="btn" aria-label="Son">♫</button> <button id="help" class="btn" aria-label="Commandes">?</button></div></header>
-   <button id="continueGame" hidden class="btn go">Reprendre la partie</button><div class="cols">
+   <button id="continueGame" hidden class="btn go">Reprendre la partie</button><button id="continueLeague" hidden class="btn go"></button><div class="cols">
     <section class="board">
-     <div class="foot"><h2>Équipes</h2><select id="preset" aria-label="Appliquer une configuration"><option value="">Modes de jeu</option><option>Partie rapide</option><option>Classique</option><option>Grande bataille</option><option>Chaos</option><option>Entraînement</option></select></div>
+     <div class="foot"><h2>Équipes</h2><select id="preset" aria-label="Appliquer une configuration"><option value="">Préréglages</option><option>Partie rapide</option><option>Classique</option><option>Grande bataille</option><option>Chaos</option><option>Entraînement</option></select></div>
      <div id="trows"></div>
      <button id="addteam" class="btn">＋ Ajouter une équipe</button>
      <div><p class="lbl">Blobs par équipe</p><div class="seg" data-o="per"></div>
-     <p class="lbl">Durée du tour</p><div class="seg" data-o="time"></div></div>
+     <p class="lbl">Durée du tour</p><div class="seg" data-o="time"></div>
+     <p class="lbl">Règle</p><div class="seg" data-o="mode"></div>
+     <div id="kitRow"><p class="lbl">Arsenal</p><div class="seg" data-o="arsenal"></div></div>
+     <p class="lbl">Manches</p><div class="seg" data-o="rounds"></div><small id="modeInfo"></small></div>
      <details><summary>Options avancées</summary><div class="seg" data-o="flags"></div><small id="effectInfo"></small></details>
     </section>
     <section class="board">
@@ -351,6 +364,7 @@ body:has(#pause:not([hidden])) #countIn{display:none}#countIn{position:fixed;lef
     <div id="confetti"></div><b id="overKind"></b><h2 id="otitle"></h2>
     <img id="cup" width="86" alt=""><div id="podium"></div>
     <div id="numbers"></div><p id="otext"></p>
+    <table id="table" hidden><caption>Classement de la ligue</caption><thead><tr><th>#</th><th>Équipe</th><th>Manche</th><th>Points</th><th title="PV restants cumulés, pour départager">PV</th></tr></thead><tbody></tbody></table>
     <details id="stats"><summary>Statistiques et récompenses</summary><ul id="prizes"></ul></details>
     <div class="foot"><button class="btn" id="tomenu">Menu</button>
     <button class="btn" id="changeMap">Changer de carte</button>
@@ -597,13 +611,30 @@ const WEAPONS=[
 ];
 const WBY=Object.fromEntries(WEAPONS.map(w=>[w.id,w]));
 const CRATE_LOOT=['homing','cluster','cluster','uzi','bat','dynamite','dynamite','mine','air','teleport','girder'];
+/* ---------- rules: one per match, chosen in the menu or drawn at random; a league can draw a new one each round ---------- */
+const RULES={
+ classic:{name:'Classique',short:'Classique',tip:'La dernière équipe debout gagne.'},
+ hill:{name:'Roi de la colline',short:'Colline',tip:'L’équipe seule sur la colline à la fin d’un tour marque 1 point. 10 points, ou être la dernière équipe debout, pour gagner. La colline se déplace de temps en temps.'},
+ king:{name:'Protège ton roi',short:'Roi',tip:'Chaque équipe a un roi couronné de 150 PV. Il se déplace et utilise les outils, mais ne se bat qu’une fois seul. Roi perdu, équipe éliminée.'},
+ lottery:{name:'Loterie',short:'Loterie',tip:'À chaque tour, une seule arme tirée au sort, en plus de « Passer son tour ». Les caisses ne contiennent que des soins.'},
+ arsenal:{name:'Arsenal limité',short:'Arsenal',tip:'Une seule famille d’armes, plus le téléporteur et la poutre. Les caisses suivent l’arsenal.'},
+ fragile:{name:'Fragiles',short:'Fragiles',tip:'Tous les blobs ont 1 PV : la moindre touche, la moindre chute est fatale. Pas de trousse de soin.'}
+};
+const ARSENALS={
+ nades:{name:'Grenades',ammo:{grenade:Infinity,cluster:3,dynamite:1}},
+ melee:{name:'Corps à corps',ammo:{shotgun:Infinity,bat:Infinity,uzi:2}},
+ rockets:{name:'Roquettes',ammo:{bazooka:Infinity,homing:2,air:1}}
+};
+const TOOLS=['teleport','girder','skip'];
+const LOTTO=['bazooka','homing','grenade','cluster','shotgun','uzi','bat','dynamite','mine','air','teleport'];
+const HILL_GOAL=10,HILL_R=100;
 // the weapons' icons are their clay pictures: one CSS class each, so the panel's markup stays small
 const ICON_PIC={bazooka:'bazooka',homing:'homing',grenade:'grenade',cluster:'cluster',shotgun:'shotgun',uzi:'uzi',bat:'bat',dynamite:'dynamite',mine:'mine',air:'plane',teleport:'gateway',girder:'girder',skip:'timer'};
 document.head.insertAdjacentHTML('beforeend','<style>'+Object.entries(ICON_PIC).map(([id,k])=>`.ic-${id}{background-image:url(${SPRITES[k]})}`).join('')+'</style>');
 const icon=id=>`<i class="ic ic-${id}" aria-hidden="true"></i>`;
 
 /* ---------- options (remembered) ---------- */
-let opt={teams:TNAMES.map((n,i)=>({name:n,type:i===0?'human':i===1?'hard':'off'})),per:4,time:45,theme:'random',topo:'random',mines:true,crates:true,sd:true};
+let opt={teams:TNAMES.map((n,i)=>({name:n,type:i===0?'human':i===1?'hard':'off'})),per:4,time:45,theme:'random',topo:'random',mines:true,crates:true,sd:true,mode:'classic',arsenal:'nades',rounds:1};
 try{const s=JSON.parse(localStorage.getItem('blobs-opt'));if(s&&s.teams&&s.teams.length===4)opt={...opt,...s}}catch(e){}
 let beforeGuide=null;
 const saveOpt=()=>{try{localStorage.setItem('blobs-opt',JSON.stringify({...opt,...beforeGuide}))}catch(e){}};
@@ -1287,6 +1318,8 @@ let ft=0,fdt=1;
 let cur=null,teamIdx=-1,turnNo=0,turnT=45,retreatT=0,weapon='bazooka',fuse=3,power=0,charging=false,fired=false,locked=false,shots=0,burst=0,target=null,girderA=0;
 let endT=0,wind=0,shake=0,settleT=0,calmT=0,deathT=0,dying=null,risen=false,crated=false,sdOn=false,moved=false,water0=H-70;
 let holdT=0,drop=null,dropT=0,between=false;
+// the rule of the match, its arsenal, the hill and its points, the weapon of the lottery, the hill already counted this turn; the league being played
+let rule='classic',kit='nades',hill=null,lot=null,scored=false,league=null;
 /* Pauses between turns, in frames (60 a second): long enough to see what just happened. */
 const DIE_T=80,HOLD_T=55,END_T=110;
 // zt: the zoom the view is easing to, keeping the world point under the screen point (ax,ay) in place
@@ -1377,7 +1410,7 @@ const sfx={boom:r=>{nz(.4+r/90,1400,60,.9);tone(110,30,.35+r/200,.7)},shot:()=>{
  win:()=>[523,659,784,1046].forEach((f,i)=>tone(f,f,.25,.18,'triangle',i*.13)),plane:()=>nz(1.6,300,200,.25,'lowpass')};
 
 /* ---------- entities ---------- */
-function mkUnit(team,name){return{team,name,turns:0,jumps:0,steps:0,think:0,x:0,y:0,vx:0,vy:0,r:8,hp:100,shown:100,face:rnd()<.5?1:-1,aim:.35,ground:false,alive:true,walking:false,walkT:0,air:0,seed:rnd()*9}}
+function mkUnit(team,name){return{team,name,turns:0,jumps:0,steps:0,think:0,x:0,y:0,vx:0,vy:0,r:8,hp:100,shown:100,max:100,face:rnd()<.5?1:-1,aim:.35,ground:false,alive:true,walking:false,walkT:0,air:0,seed:rnd()*9}}
 const aimDir=u=>[Math.cos(u.aim)*u.face,-Math.sin(u.aim)];
 /* A free spot on the ground: the highest floor of a random column, or any of its floors on maps where
    blobs start in tunnels and under platforms. The rock a column starts in (a cave's ceiling) is skipped. */
@@ -1523,7 +1556,10 @@ function collect(u,o){sfx.pick();const tm=teams[u.team];
 const humanTurn=()=>cur&&teams[cur.team].type==='human'&&!paused;
 function endControl(){if(phase==='play'||phase==='retreat'){phase='settle';settleT=0;calmT=0;charging=false;burst=0;closeWeapons()}}
 function afterFire(){fired=true;locked=true;phase='retreat';retreatT=3;calmT=0;closeWeapons()}
-function startGame(){
+/* again: a rematch, under the same rule. Otherwise the rule is the league's for this round, or the menu's,
+   drawn at random for a surprise. */
+function startGame(again=false){
+ if(!again)[rule,kit]=league?[league.rule,league.kit]:drawRule(opt.mode,opt.arsenal);
  lesson=-1;guide();
  cur=null;matchTicks=0;firstSwim=null;locked=false;charging=false;
  dying=null;deathT=burst=shake=power=0;between=false;cam.goal=null;
@@ -1531,16 +1567,21 @@ function startGame(){
  genTerrain(seed,themeKey,topoKey);if(opt.collapse)structure(true);document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
  const pool=[...NAMES].sort(()=>rnd()-.5);
  teams=[];units=[];objs=[];parts=[];
- opt.teams.forEach((t,i)=>{if(t.type==='off')return;const tm={idx:teams.length,name:t.name.trim()||TNAMES[i],type:t.type,baseColor:t.color,color:t.color,hat:t.hat,mood:t.mood,names:t.names,portrait:portrait(t),count:0,ammo:Object.fromEntries(WEAPONS.map(w=>[w.id,w.id==='air'&&TOPO.ceil?0:w.n])),ui:-1,last:'bazooka'};teams.push(tm)});
+ opt.teams.forEach((t,i)=>{if(t.type==='off')return;const tm={idx:teams.length,name:t.name.trim()||TNAMES[i],type:t.type,baseColor:t.color,color:t.color,hat:t.hat,mood:t.mood,names:t.names,portrait:portrait(t),count:0,ammo:startAmmo(),ui:-1,last:'bazooka'};teams.push(tm)});
  if(teams.length<2){banner('Il faut au moins deux équipes','#e8423f');return}
  const order=[];for(let k=0;k<opt.per;k++)for(const tm of teams)order.push(tm);
  for(const tm of order){const u=mkUnit(tm.idx,tm.names[tm.count++]||pool.pop()||'Blob');const s=findSpot(70,units);u.x=s.x;u.y=s.y;units.push(u)}
- const taken=[...units];
+ // the first blob of each team wears the crown; fragile blobs have a single health point
+ if(rule==='king')for(const tm of teams){const k=units.find(u=>u.team===tm.idx);k.king=true;k.hp=k.shown=k.max=150}
+ if(rule==='fragile')for(const u of units)u.hp=u.shown=u.max=1;
+ lot=null;scored=false;hill=null;if(rule==='hill'){hill={x:W/2,y:H/2,pts:teams.map(()=>0),at:0,turn:-1};placeHill(true)}
+ const taken=[...units];if(hill)taken.push(hill);
  if(opt.mines)for(let k=0;k<(opt.chaos?14:8);k++){const s=findSpot(90,taken);taken.push(s);spawn({type:'mine',phys:1,x:s.x,y:s.y,vx:0,vy:0,arm:0,trig:0})}
  if(opt.time||opt.mines)for(let k=0;k<4;k++){const s=findSpot(80,taken);taken.push(s);spawn({type:'barrel',phys:1,x:s.x,y:s.y-2,vx:0,vy:0,fuse:0})}
  turnNo=0;teamIdx=-1;sdOn=false;water0=waterY;paused=false;
  $('#menu').hidden=true;$('#over').hidden=true;$('#hud').hidden=false;$('#touch').classList.add('show');
  releaseInput();introLeft=beforeGuide?0:144*opt.motion;countIn();applyPrefs();$('#wbtn').textContent='Actions';$('#wbtn').dataset.h='';hud();
+ if(!introLeft&&matchTitle())banner(matchTitle(),'#ffc83d');
  setZoom(normalZoom());cam.wide=false;cam.last=null;phase='settle';settleT=0;calmT=0;endT=0;holdT=0;drop=null;risen=true;crated=true;
  if(!beforeGuide){forgetMatch();initialRevision=terrainRevision;checkpoint()}
 }
@@ -1550,7 +1591,12 @@ function nextTurn(){
  for(let k=1;k<=teams.length;k++){const t=teams[(teamIdx+k)%teams.length];if(alive(t)){teamIdx=t.idx;break}}
  const tm=teams[teamIdx],mine=units.filter(u=>u.team===teamIdx);
  for(let k=1;k<=mine.length;k++){const i=(tm.ui+k)%mine.length;if(mine[i].alive){tm.ui=i;cur=mine[i];break}}
- weapon=tm.ammo[tm.last]>0?tm.last:'bazooka';
+ // the lottery draws this turn's weapon; a crowned blob that is left alone takes up arms
+ if(rule==='lottery'){const pool=LOTTO.filter(id=>!(id==='air'&&TOPO.ceil));lot=pool[rnd()*pool.length|0];banner('Loterie : '+WBY[lot].name,tm.color)}
+ if(rule==='king'&&cur.king&&lonely(cur)&&!cur.armed){cur.armed=true;banner(cur.name+' prend les armes !',tm.color)}
+ else if(rule==='king'&&cur.king&&!cur.armed&&tm.type==='human')hint('Le roi ne se bat pas : il se déplace, se téléporte ou pose des poutres');
+ scored=false;
+ weapon=rule==='lottery'?lot:hasAmmo(tm.last)?tm.last:WEAPONS.map(w=>w.id).find(id=>id!=='teleport'&&id!=='girder'&&hasAmmo(id))||'skip';
  fuse=3;power=0;charging=false;fired=false;locked=false;shots=2;burst=0;target=null;moved=false;
  wind=clamp((rnd()*2-1)*(rnd()<.2?.25:1),-1,1);
  cur.turns++;turnT=opt.time||Infinity;retreatT=0;phase='play';cam.goal={x:cur.x,y:cur.y-60};risen=false;crated=false;
@@ -1559,6 +1605,58 @@ function nextTurn(){
 }
 function calm(){if(unstable||falling.length||burst>0)return false;for(const u of units)if(u.alive&&!u.ground)return false;for(const o of objs)if(objActive(o))return false;return true}
 function teamsAlive(){return teams.filter(t=>units.some(u=>u.alive&&u.team===t.idx&&u.hp>0))}
+
+/* ---------- rules ---------- */
+// a surprise draws any rule but the classic one, and any arsenal
+function drawRule(mode,arsenal){
+ const all=Object.keys(RULES).filter(k=>k!=='classic'),kits=Object.keys(ARSENALS);
+ return mode==='random'?[all[rnd()*all.length|0],kits[rnd()*kits.length|0]]:[RULES[mode]?mode:'classic',ARSENALS[arsenal]?arsenal:'nades']}
+function startAmmo(){const set=rule==='arsenal'&&ARSENALS[kit].ammo;
+ return Object.fromEntries(WEAPONS.map(w=>[w.id,w.id==='air'&&TOPO.ceil?0:set&&!TOOLS.includes(w.id)?set[w.id]||0:w.n]))}
+const ruleName=()=>RULES[rule].name+(rule==='arsenal'?' · '+ARSENALS[kit].name:'');
+// what the intro and the banner announce: the round of the league and the rule, when it is not the classic one
+const matchTitle=()=>[league&&'Manche '+(league.round+1)+' / '+league.rounds,rule!=='classic'&&ruleName()].filter(Boolean).join(' · ');
+const lonely=u=>!units.some(m=>m!==u&&m.alive&&m.team===u.team);
+// how many the active blob may use: the team's stock, narrowed by the rule
+function stock(id){
+ if(!cur)return 0;
+ if(rule==='lottery')return id==='skip'?Infinity:id===lot?1:0;
+ if(rule==='king'&&cur.king&&!lonely(cur)&&!TOOLS.includes(id))return 0;
+ return teams[cur.team].ammo[id]}
+const hasAmmo=id=>stock(id)>0;
+function unavailable(id){
+ if(rule==='lottery')return'Pas tiré au sort ce tour-ci';
+ if(rule==='king'&&cur.king&&!TOOLS.includes(id)&&!lonely(cur))return'Le roi ne se bat pas tant qu’il a des sujets';
+ if(rule==='arsenal'&&!TOOLS.includes(id)&&!ARSENALS[kit].ammo[id])return'Absent de cet arsenal';
+ return TOPO.ceil&&id==='air'?'Indisponible sous un plafond':'Stock épuisé'}
+const inHill=u=>u.alive&&u.hp>0&&Math.hypot(u.x-hill.x,u.y-hill.y)<HILL_R;
+// the team alone on the hill, -1 when nobody holds it or several teams fight over it
+function holder(){if(!hill)return -1;const on=new Set(units.filter(inHill).map(u=>u.team));return on.size===1?[...on][0]:-1}
+/* The hill goes on a floor above the sea, about as far from every team that is still playing, not too far from
+   any of them, with nobody already on it; when it moves, it moves away from where it was. */
+function placeHill(first){
+ let best=null,bs=-Infinity;
+ for(let k=0;k<90;k++){const x=rr(180,W-180),f=floors(x,TOPO.deep).filter(y=>y<waterY-90);if(!f.length)continue;const y=f[rnd()*f.length|0];
+  const d=teamsAlive().map(t=>Math.min(...units.filter(u=>u.alive&&u.team===t.idx).map(u=>Math.hypot(u.x-x,u.y-y))));
+  const far=Math.max(...d),near=Math.min(...d);
+  const s=-(far-near)-.3*far-(near<HILL_R*1.7?800:0)-(!first&&Math.abs(x-hill.x)<350?500:0);
+  if(s>bs){bs=s;best={x,y}}}
+ if(best){hill.x=best.x;hill.y=best.y}
+ hill.at=turnNo+4*teamsAlive().length;hill.turn=turnNo}
+// a free spot on the hill for the teleporter
+function hillLanding(){
+ for(const dx of[0,-30,30,-60,60])for(let y=hill.y-70;y<hill.y+50;y+=3){const x=hill.x+dx;
+  if(!hitCircle(x,y,cur.r+1)&&hitCircle(x,y+5,cur.r)&&y<waterY-20&&Math.hypot(dx,y-hill.y)<HILL_R*.8)return{x,y}}
+ return null}
+// a team that has lost its king gives up: its other blobs leave the field and leave a grave
+function abdicate(){
+ if(rule!=='king')return false;let any=false;
+ for(const t of teams){
+  const rest=units.filter(u=>u.alive&&u.team===t.idx);
+  if(!rest.length||rest.some(u=>u.king))continue;any=true;
+  banner(t.name+' a perdu son roi !',t.color);
+  for(const u of rest){u.alive=false;u.hp=0;smoke(u.x,u.y-4,8,7);floatText(u.x,u.y-30,'Abandon !','#fff');spawn({type:'grave',phys:1,x:u.x,y:u.y,vx:0,vy:-2,team:u.team})}}
+ return any}
 // the health shown above each blob counts towards its real health; true while one is still counting
 function tickHP(){let t=false;for(const u of units){const tg=Math.max(0,u.hp);if(u.shown>tg){u.shown=Math.max(tg,u.shown-2);t=true}else if(u.shown<tg){u.shown=Math.min(tg,u.shown+2);t=true}}return t}
 const onScreen=(x,y,m)=>Math.abs(x-cam.x)*cam.z<SW/2-m&&Math.abs(y-cam.y)*cam.z<SH/2-m;
@@ -1588,14 +1686,22 @@ function flowUpdate(){
   if(r){if(r==='boom'){phase='settle';settleT=0;calmT=0;holdT=HOLD_T}return}
   // a moment to look at a grave or a blob that drowned
   if(holdT>0){holdT--;return}
+  if(abdicate()){phase='settle';settleT=0;calmT=0;holdT=HOLD_T;return}
   const ta=teamsAlive();
   if(ta.length<=1){gameOver(ta[0]);return}
+  // the hill counts once a turn, for the team alone on it; then it may move, or leave the rising sea
+  if(hill&&turnNo>0&&!scored){scored=true;const h=holder();
+   if(h>=0){const t=teams[h];hill.pts[h]++;floatText(hill.x,hill.y-56,'+1','#ffc83d');sfx.pick();hud();
+    if(hill.pts[h]>=HILL_GOAL){gameOver(t);return}
+    cam.goal={x:hill.x,y:hill.y-60};holdT=HOLD_T;return}}
+  if(hill&&turnNo>0&&hill.turn!==turnNo&&(turnNo>=hill.at||hill.y>waterY-60)){placeHill(false);banner('La colline se déplace !','#ffc83d');cam.goal={x:hill.x,y:hill.y-60};holdT=HOLD_T;return}
   if(!sdOn&&opt.sd&&turnNo>=teams.length*(opt.chaos?4:10)){sdOn=true;banner('La mer monte !','#3d9fd6')}
   // the sea rises during the pause between turns, slowly, in view
   if(sdOn&&!risen){risen=true;water0=waterY-30;if(!onScreen(cam.x,waterY,40))cam.goal={x:cam.x,y:waterY-SH/cam.z*.25}}
   if(waterY>water0){waterY=Math.max(water0,waterY-.4);if(waterY===water0)holdT=HOLD_T;return}
   // a crate comes down on its parachute: the camera follows it, then a moment to see where it landed
-  if(opt.crates&&!crated){crated=true;if(rnd()<.45&&objs.filter(o=>o.type==='crate').length<4){const x=rr(200,W-200),kind=rnd()<.35?'health':'weapon',loot=CRATE_LOOT.filter(l=>!(TOPO.ceil&&l==='air'));
+  if(opt.crates&&!crated){crated=true;if(rnd()<.45&&objs.filter(o=>o.type==='crate').length<4){const x=rr(200,W-200),loot=CRATE_LOOT.filter(l=>!(TOPO.ceil&&l==='air')&&(rule!=='arsenal'||TOOLS.includes(l)||ARSENALS[kit].ammo[l])),
+    kind=rule==='fragile'?'weapon':rule==='lottery'?'health':rnd()<.35?'health':'weapon';
    let y0=0;if(TOPO.ceil)while(y0<waterY&&solid(x,y0))y0+=4;
    let gy=waterY;for(let y=y0;y<waterY;y+=4)if(solid(x,y)){gy=y;break}
    drop=spawn({type:'crate',phys:1,kind,loot:loot[rnd()*loot.length|0],x,y:Math.max(TOPO.ceil?y0+14:-30,gy-340),vx:0,vy:0,chute:true,fuse:0});dropT=0}}
@@ -1625,6 +1731,9 @@ function results(t,s){
  award('Explorateur',units.filter(u=>u.steps),u=>u.steps,u=>u.steps+' pas');
  award('Grand plongeon',firstSwim?[firstSwim]:[],()=>0,()=> 'premier à l’eau');
  award('Penseur',units.filter(u=>u.turns),u=>u.think/u.turns,u=>(u.think/u.turns/60).toFixed(1)+' s par tour');
+ confetti(t)
+}
+function confetti(t){
  const rain=$('#confetti');rain.replaceChildren();
  if(t)for(let j=0;j<52;j++){
   const flake=document.createElement('i');
@@ -1632,17 +1741,55 @@ function results(t,s){
   rain.append(flake)
  }
 }
-function gameOver(t){phase='over';forgetMatch();
+/* ---------- league ----------
+   A league is played with the same teams and settings over several rounds. Each round: 3 points for the winner,
+   1 for each blob still standing; the health left, added up over the rounds, decides between teams level on points. */
+const LEAGUE_KEYS=['teams','per','time','mines','crates','sd','chaos','physics','collapse','topo','theme','mode','arsenal','rounds'];
+function newLeague(setup){
+ setup=structuredClone(setup||Object.fromEntries(LEAGUE_KEYS.map(k=>[k,opt[k]])));
+ const n=setup.teams.filter(t=>t.type!=='off').length,zero=()=>Array(n).fill(0);
+ return{id:Date.now(),setup,rounds:setup.rounds,round:0,pts:zero(),hp:zero(),last:zero(),log:[],done:false,rule:'classic',kit:'nades'}}
+function saveLeague(){try{league&&!league.done?localStorage.setItem('blobs-league',JSON.stringify(league)):localStorage.removeItem('blobs-league')}catch{}}
+function storedLeague(id){try{const l=JSON.parse(localStorage.getItem('blobs-league'));return l&&!l.done&&l.setup&&(!id||l.id===id)?l:null}catch{return null}}
+function rollMap(){const tk=Object.keys(TOPOS);seed=rnd()*1e9|0;
+ themeKey=landscapes.includes(opt.theme)?opt.theme:landscapes[rnd()*landscapes.length|0];topoKey=TOPOS[opt.topo]?opt.topo:tk[rnd()*tk.length|0]}
+// the next round: the league's settings, a new map (but the first round's, chosen in the menu), the rule of the round
+function playRound(first){
+ Object.assign(opt,structuredClone(league.setup));buildMenu();
+ if(!first)rollMap();
+ [league.rule,league.kit]=drawRule(opt.mode,opt.arsenal);saveLeague();startGame()}
+function scoreRound(t){
+ teams.forEach((tm,i)=>{const alive=units.filter(u=>u.alive&&u.hp>0&&u.team===i);
+  league.last[i]=(tm===t?3:0)+alive.length;league.pts[i]+=league.last[i];league.hp[i]+=alive.reduce((s,u)=>s+u.hp,0)});
+ league.log.push({rule,kit,win:t?t.idx:-1});league.round++;league.done=league.round>=league.rounds;saveLeague()}
+const standings=()=>teams.map((t,i)=>({t,pts:league.pts[i],hp:league.hp[i],last:league.last[i]})).sort((a,b)=>b.pts-a.pts||b.hp-a.hp);
+function leagueResults(){
+ const st=standings(),champ=st[0].t;
+ $('#overKind').textContent=league.done?'LIGUE TERMINÉE':'MANCHE '+league.round+' / '+league.rounds;
+ if(league.done){
+  $('#otitle').textContent=champ.name;$('#cup').hidden=false;$('#podium').replaceChildren();
+  for(let j=0;j<3;j++){const pic=new Image();pic.src=champ.portrait;pic.alt='';pic.style.animationDelay=-.17*j+'s';$('#podium').append(pic)}
+  $('#otext').textContent=`${champ.name} remporte la ligue avec ${st[0].pts} points en ${league.rounds} manches.`;confetti(champ)}
+ const body=$('#table tbody');body.replaceChildren();
+ for(const [i,{t,pts,hp,last}] of st.entries()){
+  const row=document.createElement('tr'),pic=new Image();pic.src=t.portrait;pic.alt='';
+  const name=document.createElement('td');name.append(pic,t.name);
+  row.append(...[i+1+'.',name,'+'+last,pts,hp].map(v=>{if(v instanceof Node)return v;const c=document.createElement('td');c.textContent=v;return c}));
+  if(i===0)row.className='lead';body.append(row)}}
+function gameOver(t){phase='over';forgetMatch();introLeft=0;countIn();
+ if(league)scoreRound(t);
  if(!beforeGuide){opt.recent.unshift({code:codeOf(),label:[new Date().toLocaleDateString('fr-FR'),t?'Victoire de '+t.name:'Égalité',durationText()].join(' · ')});opt.recent.length=Math.min(10,opt.recent.length);saveOpt()}
  if(t)babble(t.idx);sfx.win();$('#hud').hidden=true;$('#touch').classList.remove('show');closeWeapons();
  $('#otitle').textContent=t?t.name:'Match nul';
  const s=t?units.filter(u=>u.alive&&u.team===t.idx):[];
  results(t,s);
- $('#otext').textContent=t?`En jeu · ${s.map(u=>`${u.name} (${Math.max(0,u.hp)})`).join(', ')}.`:'Plus personne debout. La mer a tout emporté.';
+ $('#otext').textContent=[rule!=='classic'&&'Règle : '+ruleName()+'.',t&&hill&&hill.pts[t.idx]>=HILL_GOAL&&HILL_GOAL+' points sur la colline.',
+  t?`En jeu · ${s.map(u=>`${u.name} (${Math.max(0,u.hp)})`).join(', ')}.`:'Plus personne debout. La mer a tout emporté.'].filter(Boolean).join(' ');
+ $('#table').hidden=!league;if(league)leagueResults();
+ $('#again').textContent=league?league.done?'↻ Nouvelle ligue':'▶ Manche suivante':'↻ Revanche';$('#changeMap').hidden=!!league;
  setTimeout(()=>{if(phase==='over')$('#over').hidden=false},1200*opt.motion)}
 
 /* ---------- weapons ---------- */
-const hasAmmo=id=>teams[cur.team].ammo[id]>0;
 function useAmmo(id){const a=teams[cur.team].ammo;if(a[id]!==Infinity)a[id]--;teams[cur.team].last=a[id]>0?id:'bazooka'}
 function setWeapon(id){if(phase!=='play'||locked||!hasAmmo(id))return;weapon=id;target=null;charging=false;power=0;showHint()}
 function pressFire(){
@@ -1683,10 +1830,11 @@ const ai={st:'',t:0,jobs:[],best:null,walked:0,dir:1,cool:0};
 function aiStart(){Object.assign(ai,{st:'wait',t:0,jobs:[],best:null,walked:0,cool:0})}
 function exposed(x,y){for(let yy=0;yy<y-14;yy+=4)if(solid(x,yy))return false;return true}
 // damage score of an explosion at (x,y): enemies hurt or killed count for it, own blobs against it
+// a king counts double, for or against; so does a blob on the hill, to push it off
 function aiDmg(x,y,r,dmg,me){let s=0;
  for(const e of units){if(!e.alive)continue;const d=Math.hypot(e.x-x,e.y-y)-e.r*.5;
-  if(d<r){const dm=Math.max(1,dmg*(1-Math.max(0,d)/r)),kill=dm>=e.hp;
-   if(e.team===me.team)s-=dm*(e===me?2.4:1.6)+(kill?45:0);else s+=Math.min(dm,e.hp)+(kill?35:0)+(e.y>waterY-90?8:0)}}
+  if(d<r){const dm=Math.max(1,dmg*(1-Math.max(0,d)/r)),kill=dm>=e.hp,w=e.king?2:1;
+   if(e.team===me.team)s-=(dm*(e===me?2.4:1.6)+(kill?45:0))*w;else s+=(Math.min(dm,e.hp)+(kill?35:0)+(e.y>waterY-90?8:0))*w+(hill&&inHill(e)?12:0)}}
  return s}
 // a small pull towards the nearest enemy, so that a miss still lands close
 function aiNear(x,y,me){let n=1e9;for(const e of units)if(e.alive&&e.team!==me.team)n=Math.min(n,Math.hypot(e.x-x,e.y-y)-e.r*.5);return Math.min(n,600)*.012}
@@ -1710,28 +1858,35 @@ function aiLine(u,e){const dx=e.x-u.x,dy=e.y-u.y+2,d=Math.hypot(dx,dy);if(d<1)re
  for(const m of units)if(m.alive&&m!==u&&m.team===u.team){const k=((m.x-u.x)*dx+(m.y-u.y+2)*dy)/d;if(k>0&&k<d&&Math.abs((m.x-u.x)*dy-(m.y-u.y+2)*dx)/d<m.r+2)return null}
  return{face:Math.sign(dx)||1,ang:Math.atan2(-dy,Math.abs(dx)),d}}
 // the best move found so far for each weapon
-function aiOffer(p){const b=ai.best[p.id];if(!b||p.score>b.score)ai.best[p.id]=p}
+function aiOffer(p){if(!hasAmmo(p.id))return;const b=ai.best[p.id];if(!b||p.score>b.score)ai.best[p.id]=p}
 function aiPrep(){
- const u=cur,tm=teams[u.team];ai.jobs=[];ai.best={};
- for(const id of['bazooka','nade'])for(const face of[-1,1])for(let a=-.7;a<1.5;a+=.07)ai.jobs.push([id,face,a]);
+ const u=cur;ai.jobs=[];ai.best={};
+ // on the hill: teleport onto it when the team is not there, the more so when another team is close to winning
+ if(hill&&!inHill(u)&&holder()!==u.team){const p=hillLanding();
+  if(p)aiOffer({score:24+(Math.max(...hill.pts.filter((_,i)=>i!==u.team))>=HILL_GOAL-3?25:0),id:'teleport',tx:p.x,ty:p.y})}
+ // with nothing that reaches far, teleport next to the nearest enemy that is out of reach
+ if(rule==='arsenal'&&kit==='melee'){const e=units.filter(e=>e.alive&&e.team!==u.team).sort((p,q)=>Math.hypot(p.x-u.x,p.y-u.y)-Math.hypot(q.x-u.x,q.y-u.y))[0];
+  if(e&&Math.hypot(e.x-u.x,e.y-u.y)>300)for(const dx of[60,-60,90,-90]){const y=floors(e.x+dx,true).find(y=>Math.abs(y-e.y)<30);
+   if(y!==undefined&&!hitCircle(e.x+dx,y,u.r+1)){aiOffer({score:7,id:'teleport',tx:e.x+dx,ty:y});break}}}
+ for(const id of['bazooka','nade'])if(id==='bazooka'?hasAmmo(id):hasAmmo('grenade')||hasAmmo('cluster'))for(const face of[-1,1])for(let a=-.7;a<1.5;a+=.07)ai.jobs.push([id,face,a]);
  for(const e of units){if(!e.alive||e.team===u.team)continue;const dx=e.x-u.x,dy=e.y-u.y,d=Math.hypot(dx,dy);
   // up close: the bat, the shotgun and the uzi, when nothing stands in the way
-  if(d<26&&tm.ammo.bat>0)aiOffer({score:34+(e.hp<=30?35:0)+(e.y>waterY-120?10:0),id:'bat',face:Math.sign(dx)||1,ang:.5});
+  if(d<26&&hasAmmo('bat'))aiOffer({score:34+(e.hp<=30?35:0)+(e.y>waterY-120?10:0),id:'bat',face:Math.sign(dx)||1,ang:.5});
   const l=d<460&&d>20?aiLine(u,e):null;
   if(l){aiOffer({score:Math.min(50,e.hp)+(e.hp<=50?30:0)-6,id:'shotgun',face:l.face,ang:l.ang});
    // the uzi spreads: its ten bullets all hit up close, fewer further away
-   if(tm.ammo.uzi>0&&d<260){const dm=50*Math.min(1,9/(d*.07));aiOffer({score:Math.min(dm,e.hp)+(dm>=e.hp?30:0)+(e.y>waterY-90?8:0)-8,id:'uzi',face:l.face,ang:l.ang})}}
+   if(hasAmmo('uzi')&&d<260){const dm=50*Math.min(1,9/(d*.07));aiOffer({score:Math.min(dm,e.hp)+(dm>=e.hp?30:0)+(e.y>waterY-90?8:0)-8,id:'uzi',face:l.face,ang:l.ang})}}
   // from afar, on a blob with open sky above it
-  if(tm.ammo.air>0&&exposed(e.x,e.y)&&d>120){let s=0;for(let i=0;i<5;i++){const bx=e.x+(i-2)*26;let by=e.y;for(let yy=0;yy<waterY;yy+=4)if(solid(bx,yy)){by=yy;break}s+=aiScore(bx,by,36,30,u)*.8}
+  if(hasAmmo('air')&&exposed(e.x,e.y)&&d>120){let s=0;for(let i=0;i<5;i++){const bx=e.x+(i-2)*26;let by=e.y;for(let yy=0;yy<waterY;yy+=4)if(solid(bx,yy)){by=yy;break}s+=aiScore(bx,by,36,30,u)*.8}
    aiOffer({score:s,id:'air',tx:e.x,ty:e.y})}
-  if(tm.ammo.homing>0&&exposed(e.x,e.y)&&d>160){const face=Math.sign(dx)||1;let ok=true;for(let s=12;s<140;s+=4)if(solid(u.x+Math.cos(1.1)*face*s,u.y-Math.sin(1.1)*s)){ok=false;break}
+  if(hasAmmo('homing')&&exposed(e.x,e.y)&&d>160){const face=Math.sign(dx)||1;let ok=true;for(let s=12;s<140;s+=4)if(solid(u.x+Math.cos(1.1)*face*s,u.y-Math.sin(1.1)*s)){ok=false;break}
    if(ok)aiOffer({score:aiScore(e.x,e.y,50,50,u)*.85,id:'homing',face,ang:1.1,pow:.36,tx:e.x,ty:e.y})}}
 }
 /* Trajectories of rockets and grenades, scored weapon by weapon. A rocket that hits a blob straight on is surer;
    grenades bounce, so they count a little less; the cluster grenade (main burst plus five fragments that land
    around it) is preferred to the plain one while there are any left. Each grenade throw is tried with every fuse. */
 function aiThink(){
- const u=cur,t0=performance.now(),clu=teams[u.team].ammo.cluster>0;
+ const u=cur,t0=performance.now(),clu=hasAmmo('cluster');
  // as many trajectories as fit in a few milliseconds a frame
  while(ai.jobs.length&&performance.now()-t0<6){const[id,face,a]=ai.jobs.pop();
   for(let p=.2;p<=1.001;p+=.04){
@@ -1741,8 +1896,11 @@ function aiThink(){
     if(clu)aiOffer({score:(aiDmg(x,y,40,30,u)+aiDmg(x,y,110,22,u)*.55)*1.3-n,id:'cluster',face,ang:a,pow:p,fuse:s})})}}
  if(ai.jobs.length)return;
  const all=Object.values(ai.best).sort((p,q)=>q.score-p.score),top=all[0];
- if((!top||top.score<6)&&ai.walked<1&&turnT>14){const en=units.filter(e=>e.alive&&e.team!==u.team).sort((p,q)=>Math.abs(p.x-u.x)-Math.abs(q.x-u.x))[0];
-  if(en){ai.st='walk';ai.t=0;ai.walked++;ai.dir=Math.sign(en.x-u.x)||1;return}}
+ // nothing worth firing: walk towards the enemy, towards the hill (or stay on it), away from the enemy for a king who may not fight
+ const close=rule==='arsenal'&&kit==='melee';
+ if((!top||top.score<6)&&ai.walked<(close?4:1)&&turnT>14){const en=units.filter(e=>e.alive&&e.team!==u.team).sort((p,q)=>Math.abs(p.x-u.x)-Math.abs(q.x-u.x))[0];
+  const dir=hill?inHill(u)?0:Math.sign(hill.x-u.x):!en?0:u.king&&!lonely(u)?Math.abs(en.x-u.x)<600?-Math.sign(en.x-u.x):0:Math.sign(en.x-u.x);
+  if(dir){ai.st='walk';ai.t=0;ai.walked++;ai.dir=dir;return}}
  if(!top||top.score<=-12){ai.plan={id:'skip'};ai.st='act';ai.t=0;return}
  // among the moves nearly as good as the best, a draw weighted by score, so the computer does not always use the same weapon
  const easy=teams[u.team].type==='easy',near=top.score>0?all.filter(b=>b.score>=top.score*(easy?.65:.82)):[top];
@@ -1756,13 +1914,13 @@ function aiUpdate(){
  if(ai.st==='think'){aiThink();return}
  if(ai.st==='walk'){let ahead=false;for(let k=0;k<160;k+=4)if(solid(u.x+ai.dir*14,u.y+u.r+k)){ahead=true;break}
   const ok=ahead&&walk(u,ai.dir);u.walking=ok;if(!ok&&ahead&&u.ground&&ai.t%45===0)jump(u,false);
-  if(ai.t>150||!ahead){u.walking=false;if(u.ground){ai.st='think';aiPrep()}}return}
+  if(ai.t>150||!ahead||hill&&inHill(u)&&Math.abs(u.x-hill.x)<30){u.walking=false;if(u.ground){ai.st='think';aiPrep()}}return}
  if(ai.st==='act'){const p=ai.plan;
   if(weapon!==p.id){setWeapon(p.id);ai.t=0;return}
   if(ai.t<18||burst>0||between)return;
   if(ai.cool>0){ai.cool--;return}
   if(p.id==='skip'){fire();return}
-  if(p.id==='air'){worldClick(p.tx,p.ty);return}
+  if(p.id==='air'||p.id==='teleport'){worldClick(p.tx,p.ty);return}
   if(p.id==='homing'&&!target){target={x:p.tx,y:p.ty};return}
   // second shotgun shot: aim again, as the first one has pushed or finished off its target
   if(p.id==='shotgun'&&shots===1&&!p.again){p.again=1;let best=null;
@@ -1844,7 +2002,8 @@ function drawNav(){
   g.drawImage(terr,0,0,320,150);
   for(const b of falling)g.drawImage(b.picture,b.left/8,(b.top+b.dy)/8,b.w/8,b.h/8);
   g.fillStyle=T.water[0];g.fillRect(0,waterY/8,320,150);
-  g.strokeStyle='#fff9';g.lineWidth=1.5;g.strokeRect((cam.x-SW/2/z)/8,(cam.y-SH/2/z)/8,SW/z/8,SH/z/8)
+  g.strokeStyle='#fff9';g.lineWidth=1.5;g.strokeRect((cam.x-SW/2/z)/8,(cam.y-SH/2/z)/8,SW/z/8,SH/z/8);
+  if(hill){const h=holder();g.strokeStyle=h>=0?teams[h].color:'#fff';g.lineWidth=2;g.setLineDash([3,2]);g.beginPath();g.arc(hill.x/8,hill.y/8,HILL_R/8,0,7);g.stroke();g.setLineDash([])}
  }
  for(const u of units)if(u.alive){
   const color=teams[u.team].color;
@@ -1967,6 +2126,14 @@ function customize(i){
  d.onclose=()=>{if(d.returnValue==='ok'){Object.assign(t,read());saveOpt();buildMenu()}};
  d.returnValue='';d.showModal()
 }
+// a clay crown over the hat, in the body's own units
+function crown(g){
+ g.save();g.translate(120,2);
+ const grad=g.createLinearGradient(0,-46,0,0);grad.addColorStop(0,'#fff09a');grad.addColorStop(.55,'#ffc22e');grad.addColorStop(1,'#c47a0c');
+ g.fillStyle=grad;g.strokeStyle='#5a3306';g.lineWidth=4;g.lineJoin='round';
+ g.beginPath();g.moveTo(-38,0);g.lineTo(-42,-38);g.lineTo(-20,-18);g.lineTo(0,-48);g.lineTo(20,-18);g.lineTo(42,-38);g.lineTo(38,0);g.closePath();g.fill();g.stroke();
+ for(const [x,y,c] of [[-42,-38,'#e8423f'],[0,-48,'#3d7be0'],[42,-38,'#e8423f'],[0,-10,'#4cc46a']]){g.fillStyle=c;g.beginPath();g.arc(x,y,6,0,7);g.fill();g.stroke()}
+ g.restore()}
 function drawBlob(u,cur_){
  const P=blobPal(teams[u.team].color);
  ctx.save();ctx.translate(u.x,u.y);
@@ -1984,7 +2151,7 @@ function drawBlob(u,cur_){
  ctx.drawImage(blobSprite(P.base,!aiming),(SBX-BX)*BS,(SBY-BY)*BS+FOOT,SBW*BS,SBH*BS);
  // face, in the body's own coordinates
  ctx.save();ctx.translate(0,FOOT);ctx.scale(BS,BS);ctx.translate(-BX,-BY);
- const mood=u.hurt>0?'hurt':aiming?'aim':u.hp<35||u.y>waterY-36?'scared':((time+u.seed*97)%260<7?'blink':'calm');
+ const mood=u.hurt>0?'hurt':aiming?'aim':u.hp<u.max*.35||u.y>waterY-36?'scared':((time+u.seed*97)%260<7?'blink':'calm');
  const temper=teams[u.team].mood;
  let lx=.6*Math.sin(time*.026+u.seed),ly=temper==='Rêveur'?-.65:.15;if(aiming){lx=Math.cos(u.aim);ly=-Math.sin(u.aim)}
  ctx.strokeStyle='#2a1b17';ctx.lineWidth=4.5;ctx.lineCap='round';ctx.lineJoin='round';
@@ -1998,7 +2165,8 @@ function drawBlob(u,cur_){
  else if(temper==='Grognon'||(time+u.seed*45)%440<34){ctx.ellipse(120,120,9,7,0,0,7);ctx.fillStyle='#522531';ctx.fill()}
  else{ctx.moveTo(107,117);ctx.quadraticCurveTo(121,129,135,116);ctx.stroke()}
  accessory(ctx,teams[u.team].hat);
- if(u.hp<35){ctx.fillStyle='#ffe1b3';ctx.fillRect(73,119,24,10);ctx.fillStyle='#46cdfd';ctx.beginPath();ctx.ellipse(161,96,6,11,0,0,7);ctx.fill()}
+ if(u.king)crown(ctx);
+ if(u.hp<u.max*.35){ctx.fillStyle='#ffe1b3';ctx.fillRect(73,119,24,10);ctx.fillStyle='#46cdfd';ctx.beginPath();ctx.ellipse(161,96,6,11,0,0,7);ctx.fill()}
  if(u.hurt>0){ctx.font='34px sans-serif';ctx.fillStyle='#ffda47';ctx.fillText('★',96+32*Math.sin(time*.3),27)}
  ctx.restore();
  if(aiming){ctx.save();ctx.translate(2,-1);ctx.rotate(-u.aim);const[hx,hy]=weaponSprite(weapon);
@@ -2158,6 +2326,7 @@ function render(){
  // a cave's rock goes on above the top of the map: its top band again, mirrored band after band
  if(terr&&TOPO.ceil){const b=150,m=3,top=cam.y-SH/2/z-20;for(let k=0;m-k*b>top;k++){ctx.save();ctx.translate(0,m-k*b);if(k%2===0)ctx.scale(1,-1);else ctx.translate(0,-b);ctx.drawImage(terr,0,m*TS,W*TS,(b+1)*TS,0,-.5,W,b+1);ctx.restore()}}
  drawRocks();
+ drawHill();
  for(const o of objs)drawObj(o);
  for(const u of units)if(u.alive){
   if(!u.ground)for(let dy=10;dy<120;dy+=2)if(solid(u.x,u.y+dy)){
@@ -2176,6 +2345,15 @@ function render(){
  ctx.setTransform(DPR,0,0,DPR,0,0);
  if(phase!=='menu'){drawLabels();drawNav()}
 }
+// the hill: a dome in the colour of the team alone on it, white when nobody holds it, and a flag on the ground
+function drawHill(){
+ if(!hill)return;const h=holder(),c=h>=0?teams[h].color:'#ffffff';
+ ctx.save();ctx.fillStyle=c;ctx.globalAlpha=.16+.05*Math.sin(ft*.05);ctx.beginPath();ctx.arc(hill.x,hill.y,HILL_R,0,7);ctx.fill();
+ ctx.globalAlpha=.85;ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.setLineDash([9,7]);ctx.lineDashOffset=-ft*.3;ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+ let fy=hill.y;for(let k=0;k<160&&!solid(hill.x,fy+9)&&fy<waterY;k++)fy+=2;fy+=9;
+ ctx.strokeStyle='#4a2e1a';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(hill.x,fy);ctx.lineTo(hill.x,fy-48);ctx.stroke();
+ const wv=Math.sin(ft*.12)*3;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(hill.x,fy-48);ctx.quadraticCurveTo(hill.x+14,fy-44+wv,hill.x+28,fy-39);ctx.quadraticCurveTo(hill.x+14,fy-34-wv,hill.x,fy-30);ctx.closePath();ctx.fill();inked(1.2);
+ ctx.restore()}
 function drawAim(){
  const u=cur,w=WBY[weapon];
  if(w.aim){const[dx,dy]=aimDir(u);
@@ -2203,7 +2381,7 @@ function drawLabels(){
   const anchor=(u.x-cam.x)*z+SW/2,base=(u.y-cam.y)*z+SH/2-21*z;
   if(anchor<0||anchor>SW||base<0||base>SH)continue;
   const active=u===cur&&['play','retreat'].includes(phase);
-  const title=(z<.65&&!active?'':u.name+'  ')+Math.max(0,Math.round(u.shown)),w=ctx.measureText(title).width+24;
+  const title=(u.king?'♛ ':'')+(z<.65&&!active?'':u.name+'  ')+Math.max(0,Math.round(u.shown)),w=ctx.measureText(title).width+24;
   const x=clamp(anchor,w/2+4,SW-w/2-4);
   let y=base-(active?26:14);
   while(y>18&&placed.some(p=>Math.abs(p.y-y)<21&&Math.abs(p.x-x)<(p.w+w)/2))y-=22;
@@ -2233,15 +2411,15 @@ function hud(){
  [...$('#teams').children].forEach((el,i)=>{
   const group=units.filter(u=>u.team===i),alive=group.filter(u=>u.alive);
   const hp=alive.reduce((a,u)=>a+Math.max(0,u.shown),0);
-  el.querySelector('i').style.width=Math.min(100,hp/group.length)+'%';
-  el.lastChild.textContent=alive.length+'/'+group.length;
+  el.querySelector('i').style.width=Math.min(100,100*hp/group.reduce((a,u)=>a+u.max,0))+'%';
+  el.lastChild.textContent=alive.length+'/'+group.length+(hill?' · ⚑'+hill.pts[i]:'');
   el.className='tb'+(i===teamIdx?' on':'')+(!alive.length?' out':'')
  });
  $('#sock').style.transform='scaleX('+(wind<0?-1:1)+')';
  $('#speed').textContent=Math.abs(wind)<.04?'Calme':(wind<0?'← ':'→ ')+Math.round(Math.abs(wind)*100)+' %';
  $('#wbtn').disabled=!humanTurn()||locked;
  for(const b of $('#shortcuts').children)b.disabled=!cur||!humanTurn()||locked||!hasAmmo(b.dataset.id);
- if(cur){const w=WBY[weapon],a=teams[cur.team].ammo[weapon],sub=w.fuse?`Mèche ${fuse} s · touches 1–5`:w.id==='shotgun'&&locked?`Encore ${shots} coup`:w.tip;
+ if(cur){const w=WBY[weapon],a=stock(weapon),sub=w.fuse?`Mèche ${fuse} s · touches 1–5`:w.id==='shotgun'&&locked?`Encore ${shots} coup`:w.tip;
   const html=`${icon(weapon)}<span>${w.name}${a!==Infinity?' ×'+a:''}<small>${sub}</small></span>`;if($('#wbtn').dataset.h!==html){$('#wbtn').innerHTML=html;$('#wbtn').dataset.h=html}}}
 let banT=0;function banner(t,c){const b=$('#banner');b.textContent=t;b.style.setProperty('--bc',c||'');b.style.color=c||'';b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
 let hintT=0;function hint(t){const h=$('#hint');h.textContent=t;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),2200)}
@@ -2255,7 +2433,7 @@ function quickBar(){
 $('#shortcuts').onclick=e=>{
  const b=e.target.closest('button');
  if(!b||!humanTurn()||locked)return;
- if(!hasAmmo(b.dataset.id))return hint('Action indisponible');
+ if(!hasAmmo(b.dataset.id))return hint(unavailable(b.dataset.id));
  setWeapon(b.dataset.id);closeWeapons()
 };
 function openWeapons(){
@@ -2270,10 +2448,10 @@ function openWeapons(){
  $('#pin').onclick=()=>{pinning=!pinning;openWeapons()};
  for(const [j,w] of WEAPONS.entries()){
   if(category&&category!==(j<6||j===9?1:j<9?2:3))continue;
-  const a=tm.ammo[w.id],b=document.createElement('button');
+  const a=stock(w.id),b=document.createElement('button');
   b.className='wt'+(w.id===weapon?' sel':'');b.dataset.id=w.id;
   b.setAttribute('aria-disabled',!pinning&&!a);
-  b.title=pinning?'Ajouter aux trois raccourcis':a?w.tip:TOPO.ceil&&w.id==='air'?'Indisponible sous un plafond':'Stock épuisé';
+  b.title=pinning?'Ajouter aux trois raccourcis':a?w.tip:unavailable(w.id);
   b.innerHTML='<em>'+(pinning?(opt.quick.includes(w.id)?'★':'☆'):a===Infinity?'∞':a)+'</em>'+icon(w.id)+'<span>'+w.name+'</span>';
   b.onmouseenter=b.onfocus=()=>$('#wtip').textContent=b.title;
   b.onclick=()=>{
@@ -2416,8 +2594,8 @@ $('#nextGoal').onclick=()=>achieved(lesson);
 $('#stopGuide').onclick=()=>{lesson=-1;guide()};
 $('#learn').onclick=()=>{
  $('#helpBox').close();
- beforeGuide=Object.fromEntries(['teams','topo','theme','per','time','mines','crates','sd','chaos','mini','physics','collapse'].map(k=>[k,opt[k]]));
- opt.teams=opt.teams.map(t=>({...t}));opt.physics=false;opt.collapse=false;opt.mini=false;syncMini();
+ beforeGuide=Object.fromEntries(['teams','topo','theme','per','time','mines','crates','sd','chaos','mini','physics','collapse','mode','arsenal','rounds'].map(k=>[k,opt[k]]));
+ opt.teams=opt.teams.map(t=>({...t}));league=null;opt.mode='classic';opt.rounds=1;opt.physics=false;opt.collapse=false;opt.mini=false;syncMini();
  preset('Entraînement');
  opt.topo='pont';if(!TOPOS.pont)opt.topo='ile';
  opt.theme='prairie';buildMenu();newMap();startGame();lesson=0;guide()
@@ -2428,13 +2606,14 @@ $('#stay').onclick=()=>$('#confirmBox').close();
 
 $('#resume').onclick=togglePause;$('#snd').onclick=toggleMute;
 $('#quit').onclick=()=>$('#confirmBox').showModal();
-$('#again').onclick=startGame;
+$('#again').onclick=()=>{if(!league)return startGame(true);if(league.done)league=newLeague(league.setup);playRound(false)};
 $('#changeMap').onclick=()=>{toMenu();$('#toponow').click()};
 $('#tomenu').onclick=toMenu;
 function toMenu(){
  introLeft=0;countIn();
  if(beforeGuide){Object.assign(opt,beforeGuide);beforeGuide=null;buildMenu();syncMini()}
- cam.wide=false;setZoom(defZoom());phase='menu';cur=null;teams=[];units=[];objs=[];parts=[];$('#over').hidden=true;$('#hud').hidden=true;$('#touch').classList.remove('show');closeWeapons();$('#menu').hidden=false;newMap()}
+ if(league){league=null;buildMenu()}
+ cam.wide=false;setZoom(defZoom());phase='menu';cur=null;teams=[];units=[];objs=[];parts=[];hill=null;syncLeague();$('#over').hidden=true;$('#hud').hidden=true;$('#touch').classList.remove('show');closeWeapons();$('#menu').hidden=false;newMap()}
 
 /* ---------- menu ---------- */
 const presets={
@@ -2502,6 +2681,10 @@ function buildMenu(){
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);sync();saveOpt()};sync()};
  seg('per',[2,3,4,5,6].map(n=>[n,n]),v=>opt.per==v,v=>opt.per=+v);
  seg('time',[[30,'30 s'],[45,'45 s'],[60,'60 s'],[90,'90 s'],[0,'∞']],v=>opt.time==v,v=>opt.time=+v);
+ if(opt.mode!=='random'&&!RULES[opt.mode])opt.mode='classic';if(!ARSENALS[opt.arsenal])opt.arsenal='nades';if(![1,3,5,7].includes(opt.rounds))opt.rounds=1;
+ seg('mode',[...Object.entries(RULES).map(([k,r])=>[k,r.short]),['random','Surprise']],v=>opt.mode===v,v=>{opt.mode=v;modeInfo()});
+ seg('arsenal',Object.entries(ARSENALS).map(([k,a])=>[k,a.name]),v=>opt.arsenal===v,v=>opt.arsenal=v);
+ seg('rounds',[[1,'Partie unique'],[3,'Ligue · 3'],[5,'Ligue · 5'],[7,'Ligue · 7']],v=>opt.rounds==v,v=>{opt.rounds=+v;modeInfo()});modeInfo();
  if(opt.theme!=='random'&&!landscapes.includes(opt.theme))opt.theme='random';
  seg('theme',[['random','Au hasard'],...Object.entries(THEMES).map(([k,t])=>[k,t.name])],v=>opt.theme===v,v=>{opt.theme=v;newMap(true)});
  if(opt.topo!=='random'&&!TOPOS[opt.topo])opt.topo='random';
@@ -2509,6 +2692,11 @@ function buildMenu(){
  mp.onclick=e=>{const b=e.target.closest('button');if(!b)return;opt.topo=b.dataset.v;saveOpt();newMap()};
  seg('flags',[['mines','Mines'],['crates','Caisses'],['sd','Mer qui monte'],['chaos','Chaos'],['physics','Physique du paysage'],['collapse','Effondrements']],v=>!!opt[v],v=>{opt[v]=!opt[v];effectInfo()});bindPicker();
 }
+function modeInfo(){
+ $('#kitRow').hidden=opt.mode!=='arsenal';
+ $('#modeInfo').textContent=(opt.mode==='random'?'Une règle tirée au sort à chaque partie, ou à chaque manche d’une ligue.':RULES[opt.mode].tip)+
+  (opt.rounds>1?` Ligue en ${opt.rounds} manches : victoire +3 points, chaque blob survivant +1. Les PV restants départagent les égalités.`:'');
+ $('#start').textContent=opt.rounds>1?'▶ Lancer la ligue':'▶ Jouer'}
 function newMap(same=false){if(!same)seed=rnd()*1e9|0;const key=opt.theme==='random'?landscapes[rnd()*landscapes.length|0]:opt.theme,tk=Object.keys(TOPOS);
  const topo=same?topoKey:opt.topo==='random'?tk[rnd()*tk.length|0]:opt.topo;genTerrain(seed,key,topo);wind=rr(-.5,.5);
  preview();drawMaps()}
@@ -2535,7 +2723,15 @@ function drawMaps(){
 // one shape at a time, between frames, so the menu stays responsive
 function genPreviews(){const k=Object.keys(TOPOS).find(k=>!PV[k]);if(!k)return;PV[k]=previewOf(k);drawMaps();setTimeout(genPreviews,20)}
 $('#newmap').onclick=()=>newMap();
-$('#start').onclick=()=>{if(!resumeButton.hidden&&!confirm('Remplacer la partie enregistrée par une nouvelle partie ?'))return;if(opt.teams.filter(t=>t.type!=='off').length<2){banner('Il faut au moins deux équipes','#e8423f');return}startGame()};
+$('#start').onclick=()=>{
+ const lost=[!resumeButton.hidden&&'la partie enregistrée',storedLeague()&&'la ligue en cours'].filter(Boolean).join(' et ');
+ if(lost&&!confirm('Abandonner '+lost+' pour une nouvelle '+(opt.rounds>1?'ligue':'partie')+' ?'))return;
+ if(opt.teams.filter(t=>t.type!=='off').length<2){banner('Il faut au moins deux équipes','#e8423f');return}
+ league=opt.rounds>1?newLeague():null;saveLeague();league?playRound(true):startGame()};
+$('#continueLeague').onclick=()=>{league=storedLeague();if(league)playRound(false);else syncLeague()};
+// the menu offers to go on with a league between two rounds; a round under way is taken up with « Reprendre la partie »
+function syncLeague(){const l=storedLeague(),b=$('#continueLeague');b.hidden=!l||!resumeButton.hidden||phase!=='menu';
+ if(l)b.textContent='Continuer la ligue · manche '+(l.round+1)+' / '+l.rounds}
 
 const defaults={pace:1,motion:matchMedia('(prefers-reduced-motion: reduce)').matches?0:1,scaleUI:1,contrast:false,weatherFX:true,autoPause:true};
 for(const [id,value] of Object.entries(defaults)){
@@ -2625,20 +2821,21 @@ function releaseInput(){fast=false;for(const k in keys)keys[k]=false}
 function scoreboard(held){
  if(paused||phase==='menu'||phase==='over'||$('#scores').open)return;
  heldBoard=held;releaseInput();charging=false;closeWeapons();
- $('#scoreTime').textContent='Tour '+turnNo+' · '+durationText()+' · Montée des eaux '+Math.round(H-70-waterY)+' px';
+ $('#scoreTime').textContent=[matchTitle(),'Tour '+turnNo,durationText(),'Montée des eaux '+Math.round(H-70-waterY)+' px'].filter(Boolean).join(' · ');
  const root=$('#ranking');root.replaceChildren();
  const ranking=teams.map(t=>{
   const group=units.filter(u=>u.team===t.idx),alive=group.filter(u=>u.alive);
   return {t,group,left:alive.length,total:alive.reduce((s,u)=>s+Math.max(0,u.hp),0)}
- }).sort((a,b)=>b.total-a.total||b.left-a.left);
+ }).sort((a,b)=>(hill?hill.pts[b.t.idx]-hill.pts[a.t.idx]:0)||b.total-a.total||b.left-a.left);
+ if(league){const p=document.createElement('p');p.textContent='Ligue · '+standings().map(r=>r.t.name+' '+r.pts+' pts').join(' · ');root.append(p)}
  for(const [i,{t,group,left,total}] of ranking.entries()){
   const el=document.createElement('section');el.style.borderColor=t.color;
   const title=document.createElement('strong');title.textContent=(i+1)+'. '+t.name;
-  const sum=document.createElement('div');sum.textContent=left+'/'+group.length+' en jeu · '+total+' PV';el.append(title,sum);
+  const sum=document.createElement('div');sum.textContent=left+'/'+group.length+' en jeu · '+total+' PV'+(hill?' · colline '+hill.pts[t.idx]+' / '+HILL_GOAL:'');el.append(title,sum);
   for(const u of group){
    const row=document.createElement('div'),bar=document.createElement('progress');row.className='stat';
-   bar.max=100;bar.value=u.alive?Math.max(0,u.hp):0;
-   row.append(u.name+' · '+(u.alive?u.hp+' PV':'KO'),bar);el.append(row)
+   bar.max=u.max;bar.value=u.alive?Math.max(0,u.hp):0;
+   row.append((u.king?'♛ ':'')+u.name+' · '+(u.alive?u.hp+' PV':'KO'),bar);el.append(row)
   }
   const stats=document.createElement('small');stats.textContent=['tours','pas','sauts'].map((l,i)=>group.reduce((s,u)=>s+u[['turns','steps','jumps'][i]],0)+' '+l).join(' · ');
   el.append(stats);root.append(el)
@@ -2651,6 +2848,7 @@ function countIn(){
  if(introLeft){
   const num=Math.ceil(introLeft/(48*opt.motion));
   if(el.dataset.num!==String(num)){el.dataset.num=num;el.textContent=teams.map(t=>t.name).join('  ·  ');
+   if(matchTitle()){const m=document.createElement('small');m.textContent=matchTitle();el.prepend(m)}
    const b=document.createElement('strong');b.textContent=num;el.append(b,'Passer ›');b.animate([{scale:'1.4'},{scale:'1'}],250*opt.motion)}
  }else el.dataset.num=''
 }
@@ -2667,7 +2865,7 @@ function advance(){
 let db,epoch=0,savedRevision=-1,initialRevision=-1,writing=false,queued=false;
 const resumeButton=$('#continueGame');
 const saveLabel=s=>$('#saveState').textContent=s;
-const matchOptions=['teams','per','time','mines','crates','sd','chaos','physics','collapse','topo','theme'];
+const matchOptions=['teams','per','time','mines','crates','sd','chaos','physics','collapse','topo','theme','mode','arsenal','rounds'];
 function storageError(){saveLabel('Sauvegarde locale indisponible')}
 try{
  const open=indexedDB.open('blobs-match',1);
@@ -2676,10 +2874,11 @@ try{
  open.onsuccess=()=>{
   db=open.result;
   const req=db.transaction('resume').objectStore('resume').getKey('game');
-  req.onsuccess=()=>{if(!epoch&&req.result&&phase==='menu')resumeButton.hidden=false};
+  req.onsuccess=()=>{if(!epoch&&req.result&&phase==='menu')resumeButton.hidden=false;syncLeague()};
   if(phase!=='menu')checkpoint()
  }
 }catch{storageError()}
+syncLeague();
 function forgetMatch(){
  if(beforeGuide)return;
  epoch++;queued=false;savedRevision=-1;resumeButton.hidden=true;
@@ -2696,7 +2895,7 @@ async function checkpoint(){
  try{
   saveLabel('Sauvegarde…');
   const settings=Object.fromEntries(matchOptions.map(k=>[k,opt[k]]));
-  const game=structuredClone({teams,units,objs,phase,time,cur,teamIdx,turnNo,turnT,retreatT,weapon,fuse,power,fired,locked,shots,burst,target,girderA,endT,wind,settleT,calmT,deathT,dying,risen,crated,sdOn,moved,water0,holdT,drop,dropT,between,matchTicks,firstSwim,themeKey,topoKey,waterY,seed,settings,ai,cam,pristine:rev===initialRevision});
+  const game=structuredClone({teams,units,objs,phase,time,cur,teamIdx,turnNo,turnT,retreatT,weapon,fuse,power,fired,locked,shots,burst,target,girderA,endT,wind,settleT,calmT,deathT,dying,risen,crated,sdOn,moved,water0,holdT,drop,dropT,between,matchTicks,firstSwim,themeKey,topoKey,waterY,seed,settings,ai,cam,rule,kit,hill,lot,scored,league:league?league.id:0,pristine:rev===initialRevision});
   let ground;
   if(!game.pristine&&rev!==savedRevision){
    ground={mask:mask.slice(),supports:new Set(supports),vines:vines.slice()};
@@ -2734,6 +2933,8 @@ resumeButton.onclick=async()=>{
    ({mask,supports,vines}=ground);terrainRevision++;falling=[];unstable=false
   }
   ({teams,units,objs,phase,time,cur,teamIdx,turnNo,turnT,retreatT,weapon,fuse,power,fired,locked,shots,burst,target,girderA,endT,wind,settleT,calmT,deathT,dying,risen,crated,sdOn,moved,water0,holdT,drop,dropT,between,matchTicks,firstSwim,themeKey,topoKey,waterY,seed}=game);
+  rule=RULES[game.rule]?game.rule:'classic';kit=ARSENALS[game.kit]?game.kit:'nades';hill=game.hill||null;lot=game.lot||null;scored=!!game.scored;
+  league=game.league?storedLeague(game.league):null;for(const u of units)u.max??=100;
   T=THEMES[themeKey];TOPO=TOPOS[topoKey];if(game.pristine&&opt.collapse)structure(true);
   savedRevision=terrainRevision;initialRevision=game.pristine?terrainRevision:-1;
   parts=[];ft=time;charging=paused=false;releaseInput();lesson=-1;guide();audio();
@@ -2761,7 +2962,7 @@ requestAnimationFrame(frame);
 // keep the game on the device to play it offline (sw.js); a page opened from disk has no service worker
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.__blobs={dbg:()=>({burst,calmT,settleT,phase,calm:calm()}),objs:()=>objs.filter(objActive).map(o=>[o.type,Math.round(o.x),Math.round(o.y),+(o.vx||0).toFixed(2),+(o.vy||0).toFixed(2),!!o.rest,o.fuse|0,o.trig|0]),sheet:()=>{const u=cur,list=[{type:'rocket',vx:1,vy:-.3},{type:'homing',vx:1,vy:.2},{type:'bomb',vx:.3,vy:1},{type:'frag'},{type:'grenade',fuse:120,spin:.3},{type:'cluster',fuse:60},{type:'dynamite',fuse:240},{type:'mine',arm:0,trig:0},{type:'barrel'},{type:'crate',kind:'weapon'},{type:'crate',kind:'health'},{type:'crate',kind:'weapon',chute:true},{type:'grave',team:0},{type:'grave',team:1}];list.forEach((o,i)=>spawn({...o,x:u.x-260+i*40,y:u.y-120,vx:o.vx||0,vy:o.vy||0,dead:false,sheet:true}));objs.push({type:'plane',x:u.x,y:u.y-220,dir:1,drops:[],end:1e9,sheet:true});for(const o of objs)if(o.sheet){o.rest=true}},busy:()=>[...units.filter(u=>u.alive&&!u.ground).map(u=>'unit'),...objs.filter(objActive).map(o=>o.type)],proj:()=>objs.filter(o=>FOLLOW.has(o.type)).map(o=>[o.type,o.x|0,o.y|0]),cam:()=>({x:cam.x,y:cam.y,z:cam.z,goal:cam.goal}),units:()=>units.map(u=>[u.name,u.team,Math.round(u.x),Math.round(u.y),u.hp,u.alive,u.ground,+u.vx.toFixed(2),+u.vy.toFixed(2)]),get s(){return{phase,turnNo,teams:teams.map(t=>t.name),alive:units.filter(u=>u.alive).length,cur:cur&&cur.name,weapon,objs:objs.length}},
- setAll:type=>{opt.teams.forEach((t,i)=>t.type=i<2?type:'off')},start:startGame,step:n=>{for(let i=0;i<n;i++)if(phase!=='menu'&&phase!=='over')update()}};
+ setAll:type=>{opt.teams.forEach((t,i)=>t.type=i<2?type:'off')},start:startGame,opt:o=>Object.assign(opt,o),rules:()=>({rule,kit,hill,lot,league,units:units.map(u=>[u.name,u.team,u.hp,u.max,u.alive,!!u.king])}),step:n=>{for(let i=0;i<n;i++)if(phase!=='menu'&&phase!=='over')update()}};
 }
 </script>
 </body>
