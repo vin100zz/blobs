@@ -261,7 +261,6 @@ body:has(#pause:not([hidden])) #countIn{display:none}#countIn{position:fixed;lef
 .seg[data-o=mode]{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
 .seg[data-o=rounds],.seg[data-o=arsenal]{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 .seg[data-o=mode] button,.seg[data-o=rounds] button,.seg[data-o=arsenal] button{padding-inline:4px;font-size:13px}
-#advanced summary{min-height:28px;margin-top:4px}#advanced .seg{margin-top:6px}
 #mapBoard{grid-template-rows:auto auto auto 1fr}
 #mapBoard #start{align-self:end;width:100%;padding:10px 20px;font-size:28px}
 #newmap{position:absolute;z-index:1;left:8px;top:8px;font-size:13px;padding:5px 10px;display:flex;align-items:center;gap:5px}#die{height:20px}
@@ -350,7 +349,7 @@ body:has(#pause:not([hidden])) #countIn{display:none}#countIn{position:fixed;lef
       <div><p class="lbl">Règle</p><div class="seg" data-o="mode"></div>
       <div id="kitRow"><p class="lbl">Arsenal</p><div class="seg" data-o="arsenal"></div></div></div>
       <div><p class="lbl">Manches</p><div class="seg" data-o="rounds"></div>
-      <details id="advanced"><summary>Options avancées</summary><div class="seg" data-o="flags"></div></details></div>
+      <p class="lbl">Options avancées</p><div class="seg" data-o="flags"></div></div>
      </div>
     </section>
     <section class="board" id="mapBoard">
