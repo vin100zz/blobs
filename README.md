@@ -34,7 +34,8 @@ Le bouton **?** du menu donne accès aux commandes et au tutoriel interactif. Ce
 - Le menu **Préréglages** remplit les réglages d'un coup, modifiables ensuite à volonté. **Partie rapide** lance un duel à trois blobs par équipe, **Classique** un duel à quatre, **Grande bataille** quatre équipes de cinq. **Chaos** accélère la montée des eaux et augmente le nombre de mines. **Entraînement** donne le contrôle des deux équipes aux joueurs locaux, sans limite de temps.
 - Les flèches parcourent les paysages et les cartes. Cliquer sur leur nom ouvre la grille complète. L'aperçu montre le terrain généré pour la prochaine partie. Changer uniquement le paysage conserve le relief. Le dé permet de relancer la génération.
 - Les préférences sont enregistrées localement si le navigateur le permet. Les sons sont synthétisés avec Web Audio après une première interaction. La musique du menu, les voix, les effets et l'ambiance se règlent séparément.
-- Choisir une **règle** et un nombre de **manches** sous la durée du tour (voir ci-dessous).
+- Le menu tient en trois panneaux : **Équipes**, **Partie** (règle, manches et options avancées) et le terrain avec le bouton **Jouer**. Sur un écran moins large, le panneau Partie passe sous les deux autres. Le menu, l'écran de fin et la pause se réduisent légèrement plutôt que de déborder de l'écran. Sur un téléphone tenu droit, le menu garde sa taille et défile, sans barre de défilement.
+- Survoler une règle, un nombre de manches, un arsenal ou une option avancée affiche son explication dans une info-bulle. Sur écran tactile, l'info-bulle apparaît quelques secondes après un appui.
 
 ## Règles
 
