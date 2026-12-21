@@ -36,7 +36,7 @@ Le bouton **?** du menu donne accès aux commandes et au tutoriel interactif. Ce
   - **Montagne** : un grand pic au centre, souvent percé d'un tunnel.
   - **Plateformes** : trois étages de dalles suspendues au-dessus d'une plaine.
   - **Pitons** : de hautes colonnes de roche sur une plaine.
-  - **Caverne** : un plafond hérissé de stalactites. Pas de frappe aérienne, et les caisses tombent sous la voûte.
+  - **Caverne** : un plafond hérissé de stalactites. Les caisses tombent sous la voûte. En entraînement uniquement, l'avion et la météorite passent sous la voûte.
   - **Labyrinthe** : un bloc creusé de galeries et de puits.
   - **Gruyère** : un bloc criblé de trous ronds.
   - **Îles et pont** : deux falaises reliées par un pont de planches.
@@ -49,6 +49,30 @@ Le bouton **?** du menu donne accès aux commandes et au tutoriel interactif. Ce
 ## Armes
 
 Bazooka (dévié par le vent), missile guidé, grenade (mèche de 1 à 5 s), grenade à fragments, fusil à pompe (deux coups), mitraillette, batte, dynamite, mine, frappe aérienne, téléporteur, poutre, passer son tour.
+
+En **Entraînement**, toutes les armes standard, les équipements et les douze armes spéciales sont disponibles en quantité illimitée dès le premier tour pour les deux équipes. Ouvrir les actions avec **Tab** ou un clic droit. Le symbole **∞** indique un stock illimité. Choisir un autre mode rétablit les stocks habituels, même avec un temps de tour illimité.
+
+### Armes spéciales des caisses
+
+Quand les caisses sont activées, chaque largage donne 30 % de chances de recevoir 30 PV, 45 % de trouver un équipement standard et 25 % de trouver une arme spéciale. Les caisses d'armes ont toutes le même aspect. Une étoile dorée signale une arme spéciale au ramassage. Chaque exemplaire ajoute une utilisation au stock de l'équipe. L'onglet **Spéciales** du panneau des actions apparaît quand l'équipe en possède au moins une.
+
+| Arme de destruction | Utilisation |
+|---|---|
+| Banane explosive | Régler la mèche avec 1 à 5, puis lancer comme une grenade. Cinq mini-bananes rebondissent et explosent en cascade. |
+| Météorite | Cliquer pour faire tomber un rocher sur le premier obstacle à la verticale de la cible. |
+| Mouton kamikaze | Appuyer sur Feu pour le lâcher dans la direction du blob. Il saute les obstacles. Appuyer à nouveau pour le faire exploser, sinon il explose après six secondes. |
+| Sainte Grenade | Régler la mèche et lancer. Un chœur annonce la détonation de grande portée. |
+| Éruption volcanique | Cliquer près du sol pour faire jaillir une salve de roches incandescentes. |
+| Trou noir | Cliquer pour attirer les blobs, les mines et les barils avant l'implosion. |
+
+| Arme décalée | Utilisation |
+|---|---|
+| Vache folle | Appuyer sur Feu pour la faire charger devant soi. Elle projette les blobs qu'elle percute. |
+| Gant de boxe géant | Viser un voisin et appuyer sur Feu. Le coup inflige peu de dégâts directs mais projette très loin. |
+| Ruche | Régler la mèche et lancer. Les abeilles poursuivent les blobs proches, y compris les alliés. |
+| Aimant géant | Cliquer pour attirer les mines et les barils. Ceux qui arrivent au contact s'amorcent. |
+| Canard explosif | Doser le lancer pour atteindre l'eau. Le canard nage puis bondit sur une cible proche. Sur la terre ferme, il explose au premier impact. |
+| Tornade | Cliquer pour la faire apparaître. Elle s'éloigne du tireur en emportant les blobs puis les relâche. |
 
 ## Commandes
 
@@ -81,6 +105,8 @@ Au fusil à pompe, les dégâts du premier coup sont décomptés avant le second
 
 ## Images
 
+La planche `assets/specials-sheet.png` contient les douze armes exclusives aux caisses. Les mêmes figurines en pâte à modeler servent dans le panneau et sur le terrain. Le jeu anime les effets autour d'elles et dessine les abeilles et les roches de lave.
+
 La planche `assets/interface.png` fournit les quatre portraits, les objets, le trophée et les icônes de l'interface. Les visages et les accessoires sont dessinés à part pendant la partie.
 
 Les paysages utilisent les panoramas de `assets/world-0.png` et `assets/world-1.png`. Les planches `world-2.png` à `world-4.png` contiennent chacune cinq lignes de cinq objets. Chaque ligne correspond à un paysage dans l'ordre de `WORLDS` dans `tools/sprites.py`. Les trois premiers objets sont des obstacles destructibles. Les deux autres sont des ornements sans collision. La planche `world-5.png` ajoute deux grands décors plus rares et deux petits accessoires pour chacun des quatre paysages d'origine.
@@ -98,3 +124,7 @@ Le jeu recolore les blobs selon leur équipe, les miettes selon les couches du t
 Après avoir modifié ou ajouté une planche, lancer `python tools/sprites.py` (il faut Pillow et numpy). Le script découpe chaque planche selon sa grille (ou autour de chaque objet quand les objets débordent de la grille, comme sur la planche des armes), réduit les images, les encode en WebP et les inscrit dans `index.html`, entre les marqueurs `sprites:begin` et `sprites:end`. Les planches et leur grille sont déclarées en tête du script.
 
 Les images sont intégrées dans la page plutôt que chargées depuis `assets/`. Le jeu reste ainsi un seul fichier qui s'ouvre directement depuis le disque, et le terrain peut relire les pixels des décors pour calculer les collisions, ce que le navigateur interdit pour une image chargée depuis un fichier local.
+
+## Vérifier les armes spéciales
+
+Avec Node.js, Playwright et Chromium installés, lancer `node tools/test-specials.cjs`. La variable `BROWSER_CHANNEL=chrome` permet d'utiliser Chrome installé sur la machine. Le test vérifie les caisses, le panneau des actions, les effets des douze armes, les changements de tour et les tirs de l'IA dans une copie isolée du jeu.
