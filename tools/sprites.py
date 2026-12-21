@@ -47,6 +47,10 @@ SHEETS = {
         ('bat', 160), ('grenade', 96), ('cluster', 96), ('rocket', 128),
         ('missile', 128), ('bomb', 128), ('dynamite', 128), ('mine', 96),
     ]),
+    'assets/specials-sheet.png': (4, 3, [
+        (name, 160) for name in
+        'banana meteor sheep holy volcano blackhole cow glove hive magnet duck tornado'.split()
+    ]),
     # a fragment of the cluster grenade, the teleporter's portal and the hourglass for skipping a turn
     'assets/misc-sheet.png': (3, 1, [('frag', 64), ('portal', 128), ('hourglass', 128)]),
     # white clay, recoloured by the game: the bursts of the explosions, a splash drop, crumbs of the ground
