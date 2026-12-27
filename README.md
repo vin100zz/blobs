@@ -1,12 +1,12 @@
+<a href="https://vin100zz.github.io/blobs/"><img src="docs/affiche.jpg" alt="Blobs" width="100%"></a>
+
 # Blobs
 
 Jeu d'artillerie au tour par tour, en 2D vue de côté. Des équipes de blobs en pâte à modeler s'affrontent sur une île au terrain entièrement destructible.
 
 ## Lancer
 
-**Jouer en ligne : https://vin100zz.github.io/blobs/**
-
-Ou ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu tient dans ce seul fichier, polices comprises.
+Ouvrir `index.html` dans un navigateur. Il n'y a rien à installer : le jeu tient dans ce seul fichier, polices comprises.
 
 ## Jouer hors ligne
 
